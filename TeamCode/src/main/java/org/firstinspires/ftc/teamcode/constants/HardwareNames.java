@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Constants;
+package org.firstinspires.ftc.teamcode.constants;
 
 /**
  * Every name in the Driver Station robot configuration lives HERE and only here.

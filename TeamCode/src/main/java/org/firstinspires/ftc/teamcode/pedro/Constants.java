@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
+import org.firstinspires.ftc.teamcode.constants.HardwareNames;
 
 /**
  * Pedro Pathing setup: X-drive (configured as Mecanum — same wheel math) + SparkFun OTOS + Foresight.

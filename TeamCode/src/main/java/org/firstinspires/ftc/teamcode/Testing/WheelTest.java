@@ -8,8 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.teamcode.constants.HardwareNames;
-import org.firstinspires.ftc.teamcode.constants.HardwareNames;
+import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -71,7 +70,7 @@ public class WheelTest extends OpMode {
         run(backRight,  gamepad1.b ? p : 0);
 
         telemetry.addData("Power", "%.1f %s", power, gamepad1.right_bumper ? "(BACKWARDS)" : "");
-        show("X  front left ", org.firstinspires.ftc.teamcode.constants.HardwareNames.FRONT_LEFT, frontLeft);
+        show("X  front left ", org.firstinspires.ftc.teamcode.Constants.HardwareNames.FRONT_LEFT, frontLeft);
         show("Y  front right", HardwareNames.FRONT_RIGHT, frontRight);
         show("A  back left  ", HardwareNames.BACK_LEFT, backLeft);
         show("B  back right ", HardwareNames.BACK_RIGHT, backRight);

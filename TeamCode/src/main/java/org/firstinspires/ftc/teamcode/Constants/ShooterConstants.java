@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.constants;
+package org.firstinspires.ftc.teamcode.Constants;
 
 import com.bylazar.configurables.annotations.Configurable;
 

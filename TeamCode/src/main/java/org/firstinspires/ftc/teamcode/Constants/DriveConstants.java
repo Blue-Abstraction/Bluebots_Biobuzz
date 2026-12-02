@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.constants;
+package org.firstinspires.ftc.teamcode.Constants;
 
 import com.bylazar.configurables.annotations.Configurable;
 
@@ -41,4 +41,9 @@ public class DriveConstants {
     /** What heading lock aims at (e.g. a goal). Blue side; red is calculated (see Util/Alliance). PLACEHOLDER until you know the BIOBUZZ field. */
     public static double BLUE_TARGET_X = 12;
     public static double BLUE_TARGET_Y = 132;
+
+    public static double RELOCALIZE_X = RobotConstants.ROBOT_WIDTH_IN / 2;
+    public static double RELOCALIZE_Y = RobotConstants.ROBOT_LENGTH_IN / 2;
+    public static double RELOCALIZE_HEADING_DEG = 90;
+    public static double RELOCALIZE_HOLD_SECONDS = 0.5;
 }

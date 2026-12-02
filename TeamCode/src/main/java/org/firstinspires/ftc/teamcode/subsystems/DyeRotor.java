@@ -4,16 +4,16 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.constants.DyeRotorConstants;
-import org.firstinspires.ftc.teamcode.constants.HardwareNames;
-import org.firstinspires.ftc.teamcode.constants.RobotConstants;
+import org.firstinspires.ftc.teamcode.Constants.DyeRotorConstants;
+import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
+import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
 import org.firstinspires.ftc.teamcode.Util.CachedMotor;
 
 import java.util.function.DoubleSupplier;
 
 public class DyeRotor implements Subsystem {
 
-    public enum State { SPIN, OFF }
+    public enum State { SPIN, REVERSE, OFF }
     private State state = State.OFF;
     private final CachedMotor motor;
     private final DoubleSupplier batteryVoltage;
@@ -51,6 +51,9 @@ public class DyeRotor implements Subsystem {
         switch (state) {
             case SPIN:
                 power = DyeRotorConstants.SPIN_POWER;
+                break;
+            case REVERSE:
+                power = -DyeRotorConstants.SPIN_POWER;
                 break;
             case OFF:
             default:

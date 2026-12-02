@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.Util;
 
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.teamcode.constants.DriveConstants;
-import org.firstinspires.ftc.teamcode.constants.RobotConstants;
+import org.firstinspires.ftc.teamcode.Constants.DriveConstants;
+import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
 
 /**
  * Write every position ONCE for one alliance; the other alliance's version is calculated.

@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.constants;
+package org.firstinspires.ftc.teamcode.Constants;
 
 public class HoodConstants {
     private HoodConstants() {}

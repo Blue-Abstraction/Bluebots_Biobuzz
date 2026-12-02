@@ -41,10 +41,10 @@ public class Constants {
         c.frontRightName.set(HardwareNames.FRONT_RIGHT);
         c.backLeftName.set(HardwareNames.BACK_LEFT);
         c.backRightName.set(HardwareNames.BACK_RIGHT);
-        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);   // PLACEHOLDER
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);  // PLACEHOLDER
-        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);    // PLACEHOLDER
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);   // PLACEHOLDER
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
     // ---- 2. OTOS tuner ----

@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.Util.Alliance;
  * All positions are written for PLAN_ALLIANCE, exactly as planned on paper.
  * The other alliance's positions are calculated (see Util/Alliance and RobotConstants.FIELD_SYMMETRY).
  *
- * Units: inches on Pedro's 144 x 144 field; headings in DEGREES (converted in code).
+ * Units: inches on the 141.5 x 141.5 field (RobotConstants.FIELD_WIDTH_IN); headings in DEGREES (converted in code).
  * L and W are the robot's length and width (RobotConstants), so "L / 2" means
  * "the robot's center when its back (or front) touches the wall".
  *
@@ -23,6 +23,7 @@ public class AutoConstants {
 
     private static final double L = RobotConstants.ROBOT_LENGTH_IN;
     private static final double W = RobotConstants.ROBOT_WIDTH_IN;
+    private static final double FIELD = RobotConstants.FIELD_WIDTH_IN;
 
     // ---------------------------------------------------------------- positions
     // Headings: your positions keep the robot's length along y everywhere, so 90 (facing +y)
@@ -42,20 +43,20 @@ public class AutoConstants {
 
     /** Steps 5, 9: shooting spot #2 (used twice). */
     public static double SHOOT_2_X = 24 + W / 2;
-    public static double SHOOT_2_Y = 144 - L / 2;
+    public static double SHOOT_2_Y = FIELD - L / 2;
     public static double SHOOT_2_HEADING_DEG = 90;
 
     /** Step 7: second collect spot, reached along a curve. */
     public static double COLLECT_2_X = 48;
-    public static double COLLECT_2_Y = 144 - L / 2;
+    public static double COLLECT_2_Y = FIELD - L / 2;
     public static double COLLECT_2_HEADING_DEG = 90;
     /** The curve's reference (control) point: it pulls the curve toward it, but the robot doesn't pass through it. */
     public static double COLLECT_2_CONTROL_X = 36;
-    public static double COLLECT_2_CONTROL_Y = 120;
+    public static double COLLECT_2_CONTROL_Y = FIELD - 24;   // 117.5
 
     /** Step 11: park. */
     public static double PARK_X = W / 2;
-    public static double PARK_Y = 96 + L / 2;
+    public static double PARK_Y = FIELD - 48 + L / 2;        // 93.5 + L/2
     public static double PARK_HEADING_DEG = 90;
 
     // ------------------------------------------------------------------ timings

@@ -10,9 +10,9 @@ import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
  *
  * How the two sides relate depends on the field (RobotConstants.FIELD_SYMMETRY):
  *   ROTATE: the other side is the same spot turned 180 degrees around the field center:
- *           (x, y, heading) -> (144 - x, 144 - y, heading + 180 deg)
- *   MIRROR: the other side is a left/right mirror image across x = 72:
- *           (x, y, heading) -> (144 - x, y, 180 deg - heading)
+ *           (x, y, heading) -> (W - x, W - y, heading + 180 deg)   where W = FIELD_WIDTH_IN = 141.5
+ *   MIRROR: the other side is a left/right mirror image across x = W / 2 = 70.75:
+ *           (x, y, heading) -> (W - x, y, 180 deg - heading)
  *
  * CHECK which one BIOBUZZ is against the official field drawing in the game manual.
  */

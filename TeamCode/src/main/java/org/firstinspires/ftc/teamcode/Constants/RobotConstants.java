@@ -18,8 +18,8 @@ public class RobotConstants {
     /** Reading the battery voltage is slow, so refresh it only this often. (23511 does this.) */
     public static double VOLTAGE_REFRESH_SECONDS = 0.2;
 
-    /** Field is 144 in square. */
-    public static double FIELD_WIDTH_IN = 144.0;
+    /** Field is 141.5 in square (measured wall to wall; NOT 144). Every field-size calculation uses this. */
+    public static double FIELD_WIDTH_IN = 141.5;
 
     /**
      * How the two alliances' halves of the field relate (see Util/Alliance).

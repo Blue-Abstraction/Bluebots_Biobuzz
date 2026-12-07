@@ -6,13 +6,17 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Constants.AutoConstants;
 import org.firstinspires.ftc.teamcode.Constants.DriveConstants;
+import org.firstinspires.ftc.teamcode.Constants.FieldConstants;
+import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
 import org.firstinspires.ftc.teamcode.Constants.ShooterConstants;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Subsystems.DyeRotor;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
+import org.firstinspires.ftc.teamcode.Util.AutoAim;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
+import org.firstinspires.ftc.teamcode.Util.AngleUtil;
 
 /**
  * TeleOp, written once. BlueTeleOp / RedTeleOp only choose the alliance.
@@ -26,9 +30,11 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  *   right trigger (hold) FIRE: dye rotor feeds balls
  *   left trigger (hold) dye rotor reverse (unjam)
  *   B                   stop shooting (flywheel + dye rotor off)
- *   Y                   switch target hive (near <-> far), rumbles to confirm
- *   X                   turret auto-aim on / off   (NOT WORKING YET: needs a turret encoder)
- *   dpad left / right   turn turret by hand
+ *   Y                   switch target hive by hand (near <-> far). The target also switches
+ *                       on its own when the robot drives into the other shooting zone.
+ *                       One buzz = near, two = far.
+ *   X                   turret auto-aim on / off (needs the turret encoder)
+ *   dpad left / right   turn turret by hand (overrides auto-aim while held)
  *   options / start     reset heading (the way the robot faces now = forward)
  *   share / back (hold) relocalize: robot backed into the corner
  *
@@ -36,24 +42,27 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  *   B                   intake off
  *   A                   intake reverse (stays reversed until turned off or back on)
  *
- * Every loop: buttons -> intentions (set states/targets) -> robot.update() -> telemetry.
- * The TeleOp decides WHAT the robot should do; the subsystems decide HOWz.
+ * Every loop: read pose -> buttons -> intentions (set states/targets) -> robot.update() -> telemetry.
+ * The TeleOp decides WHAT the robot should do; the subsystems decide HOW.
  */
 public abstract class MainTeleOp extends OpMode {
 
-    /**
-     * Which of our two hives is up (the one you can score in). Only one is up at a time.
-     * NEAR = the hive closer to the audience, FAR = the one farther away. Rename if your team calls them something else.
-     * Same height, so the flywheel speed doesn't change; this only tells auto-aim where to point the turret.
-     */
+    /** NEAR = the hive closer to the audience (y = 54), FAR = the one farther away (y = FIELD - 54). */
     private enum Hive { NEAR, FAR }
 
+    /** Where the robot is, for picking a hive. Shooting is only possible in NEAR or FAR. */
+    private enum Zone { NEAR, MIDDLE, FAR }
+
     protected Robot robot;
+
+    // ---- Read once per loop so every method sees the same pose ----
+    private Pose pose;
 
     // ---- What the driver has chosen (remembered between loops) ----
     private Intake.State intakeMode = Intake.State.OFF;   // set by RB, and by gamepad2 A/B
     private boolean flywheelOn = false;
     private Hive hive = Hive.NEAR;
+    private Zone lastZone = null;                          // null = first loop, nothing chosen yet
     private boolean autoAim = false;
 
     // ---- For buttons that don't have xWasPressed()-style helpers on every SDK version ----
@@ -65,6 +74,13 @@ public abstract class MainTeleOp extends OpMode {
 
     /** Subclasses say which alliance they are. */
     protected abstract Alliance alliance();
+
+    // Robot turn rate, measured from heading changes (rad/s, CCW+)
+    private double omega = 0;
+    private double lastHeading = 0;
+    private long lastNanos = 0;
+    private boolean haveLastHeading = false;
+    private static final double OMEGA_SMOOTHING = 0.5;  // 0..1, lower = smoother but slower to react
 
     @Override
     public void init() {
@@ -86,6 +102,9 @@ public abstract class MainTeleOp extends OpMode {
                     DriveConstants.DEFAULT_START_HEADING));
         }
 
+        if (!robot.turret.hasEncoder()) {
+            telemetry.addLine("Turret encoder NOT CONNECTED: auto-aim disabled, use dpad.");
+        }
         telemetry.addLine("Initialized. Anything marked NOT CONNECTED is missing from the config.");
         robot.addTelemetry(telemetry);
         telemetry.update();
@@ -93,9 +112,15 @@ public abstract class MainTeleOp extends OpMode {
 
     @Override
     public void loop() {
+        pose = robot.driveTrain.getPose();
+
+        pose = robot.driveTrain.getPose();
+        updateOmega();
+
         drive();
         intake();
         shooter();
+        targetHive();
         turret();
         position();
 
@@ -133,13 +158,6 @@ public abstract class MainTeleOp extends OpMode {
     private void shooter() {
         if (gamepad1.aWasPressed()) flywheelOn = !flywheelOn;
 
-        if (gamepad1.yWasPressed()) {
-            hive = (hive == Hive.NEAR) ? Hive.FAR : Hive.NEAR;
-            // One buzz = near hive, two = far hive, so the driver knows without looking.
-            if (hive == Hive.NEAR) gamepad1.rumble(200);
-            else gamepad1.rumbleBlips(2);
-        }
-
         // B wins over everything: stop shooting.
         boolean stop = gamepad1.bWasPressed();
         if (stop) flywheelOn = false;
@@ -158,15 +176,49 @@ public abstract class MainTeleOp extends OpMode {
         }
     }
 
-    private void turret() {
-        if (gamepad1.xWasPressed()) autoAim = !autoAim;
+    /**
+     * Picks the hive automatically when the robot ENTERS a shooting zone, and lets the
+     * driver flip it with Y at any time. Because the automatic switch only happens on
+     * entering a zone (not every loop), a Y press sticks until the robot drives into
+     * the other zone, and nothing flip-flops in the no-shoot middle.
+     */
+    private void targetHive() {
+        Zone zone = zoneOf(pose.y());
 
-        // TODO (needs a turret encoder): when autoAim is on, point the turret at the selected hive.
-        // Until then the dpad always works, so the driver can still aim by hand.
+        if (zone != lastZone) {
+            if (zone == Zone.NEAR) {
+                setHive(Hive.NEAR);
+            } else if (zone == Zone.FAR) {
+                setHive(Hive.FAR);
+            } else if (lastZone == null) {
+                // First loop and starting in the middle: pick the closer half.
+                setHive(pose.y() > RobotConstants.FIELD_WIDTH_IN / 2 ? Hive.FAR : Hive.NEAR);
+            }
+            // Entering MIDDLE from a zone: keep the current target.
+        }
+        lastZone = zone;
+
+        if (gamepad1.yWasPressed()) {
+            setHive(hive == Hive.NEAR ? Hive.FAR : Hive.NEAR);
+        }
+    }
+
+    private void turret() {
+        if (gamepad1.xWasPressed()) {
+            autoAim = !autoAim;
+            gamepad1.rumble(150);
+        }
+
+        boolean canAutoAim = autoAim && robot.turret.hasEncoder();
+
+        // Dpad always wins while held, so the driver can fix a bad aim instantly.
         if (gamepad1.dpad_right) {
             robot.turret.setState(Turret.State.SPIN_CW);
         } else if (gamepad1.dpad_left) {
             robot.turret.setState(Turret.State.SPIN_CCW);
+        } else if (canAutoAim) {
+            robot.turret.setAimTarget(AutoAim.turretTarget(pose, hivePose()), omega);
+            robot.turret.setState(Turret.State.AIM);
         } else {
             robot.turret.setState(Turret.State.OFF);
         }
@@ -198,15 +250,70 @@ public abstract class MainTeleOp extends OpMode {
         }
     }
 
+    // ============================================================ helpers
+
+    /** Changes the target hive and buzzes only if it actually changed. */
+    private void setHive(Hive newHive) {
+        if (newHive == hive) return;
+        hive = newHive;
+        // One buzz = near hive, two = far hive, so the driver knows without looking.
+        if (hive == Hive.NEAR) gamepad1.rumble(200);
+        else gamepad1.rumbleBlips(2);
+    }
+
+    private static Zone zoneOf(double y) {
+        if (y <= FieldConstants.NEAR_ZONE_MAX_Y) return Zone.NEAR;
+        if (y >= FieldConstants.FAR_ZONE_MIN_Y) return Zone.FAR;
+        return Zone.MIDDLE;
+    }
+
+    /** Field position of the selected hive for our alliance. */
+    private Pose hivePose() {
+        boolean red = alliance() == Alliance.RED;   // adjust if your Alliance enum is named differently
+        if (red) return hive == Hive.FAR ? FieldConstants.RED_FAR  : FieldConstants.RED_NEAR;
+        else     return hive == Hive.FAR ? FieldConstants.BLUE_FAR : FieldConstants.BLUE_NEAR;
+    }
+
+    /** Robot angular velocity from how much the heading changed since last loop. */
+    private void updateOmega() {
+        long now = System.nanoTime();
+        double heading = pose.heading();
+        if (haveLastHeading) {
+            double dt = (now - lastNanos) / 1e9;
+            if (dt > 0) {
+                double raw = AngleUtil.wrap(heading - lastHeading) / dt;  // wrap handles the ±180° jump
+                omega += OMEGA_SMOOTHING * (raw - omega);                 // light smoothing for noise
+            }
+        }
+        lastHeading = heading;
+        lastNanos = now;
+        haveLastHeading = true;
+    }
+
     // ============================================================ telemetry
 
     private void showTelemetry() {
-        telemetry.addData("Target hive", hive);
+        Zone zone = zoneOf(pose.y());
+
+        telemetry.addData("Pose", "x=%.1f  y=%.1f  h=%.1f°",
+                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+        telemetry.addData("Target hive", "%s  dist %.0f in  %s",
+                hive,
+                AutoAim.distanceToGoal(pose, hivePose()),
+                zone == Zone.MIDDLE ? "-- no shot --" : "IN ZONE");
         telemetry.addData("Flywheel", flywheelOn
                 ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...") + String.format(" (%.0f tps)", ShooterConstants.DEFAULT_TARGET_TPS)
                 : "off");
         telemetry.addData("Intake", gamepad1.left_bumper ? "OUT (LB held)" : intakeMode.toString());
-        telemetry.addData("Auto-aim", autoAim ? "ON (not available yet: aim with dpad)" : "off");
+
+        if (!autoAim) {
+            telemetry.addData("Auto-aim", "off");
+        } else if (!robot.turret.hasEncoder()) {
+            telemetry.addData("Auto-aim", "ON but NO TURRET ENCODER: aim with dpad");
+        } else {
+            telemetry.addData("Auto-aim", "ON  err %.1f°", Math.toDegrees(robot.turret.getAimErrorRad()));
+        }
+
         robot.addTelemetry(telemetry);
         telemetry.update();
     }

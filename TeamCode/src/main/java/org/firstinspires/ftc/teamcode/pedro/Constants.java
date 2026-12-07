@@ -48,11 +48,19 @@ public class Constants {
     });
 
     // ---- 2. OTOS tuner ----
+
+    /**
+     * Which way the OTOS is turned on the robot, in degrees. CHECK in Drive Test: press Y, push the
+     * robot forward. x should go UP and y stay near 0. If x goes DOWN instead, change -90 to 90.
+     */
+    public static double OTOS_MOUNT_ANGLE_DEG = 90;
+
     public static OTOSConfig localizerConfig = new OTOSConfig(c -> {
         c.name.set(HardwareNames.OTOS);
-        c.linearScalar.set(1.0);           // PLACEHOLDER
-        c.angularScalar.set(1.0);          // PLACEHOLDER
-        c.offset.set(new Pose(0, 0));      // PLACEHOLDER: where the OTOS sits relative to the robot's center
+        c.linearScalar.set(2.1707);
+        c.angularScalar.set(0.9959303262121486);  // from the OTOS tuner (10 turns)
+        // x, y = where the OTOS sits relative to the robot's center (inches); heading = how it's turned.
+        c.offset.set(new Pose(0, 0, Math.toRadians(OTOS_MOUNT_ANGLE_DEG)));
         c.linearUnit.set(DistanceUnit.INCH);
     });
 

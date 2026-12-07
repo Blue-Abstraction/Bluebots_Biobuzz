@@ -8,6 +8,8 @@ import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
 import org.firstinspires.ftc.teamcode.Constants.HoodConstants;
 import org.firstinspires.ftc.teamcode.Util.CachedCRServo;
 
+// Robot doesn't have an adjustable hood; class not needed
+
 public class Hood implements Subsystem {
 
     public enum State { RAISE, LOWER, OFF }

@@ -37,7 +37,7 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  *   A                   intake reverse (stays reversed until turned off or back on)
  *
  * Every loop: buttons -> intentions (set states/targets) -> robot.update() -> telemetry.
- * The TeleOp decides WHAT the robot should do; the subsystems decide HOW.
+ * The TeleOp decides WHAT the robot should do; the subsystems decide HOWz.
  */
 public abstract class MainTeleOp extends OpMode {
 

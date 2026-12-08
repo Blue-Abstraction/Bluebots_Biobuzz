@@ -25,4 +25,13 @@ public class ShooterConstants {
     /** Preset speeds in ticks per second. Later: replace with a distance -> speed lookup table. */
     public static double DEFAULT_TARGET_TPS = 1400;
     public static double TPS_STEP = 50;
+
+    // Distance to hive (in) -> flywheel speed (tps). Sorted by distance, same length.
+    // PLACEHOLDERS: replace with measured values.
+    public static double[] SHOT_DISTANCES_IN = { 24,   40,   56,   72,   88,   100 };
+    public static double[] SHOT_TPS          = { 1200, 1350, 1500, 1650, 1800, 1900 };
+
+    public static boolean USE_SHOT_TABLE = true;   // false = always use DEFAULT_TARGET_TPS
+    public static boolean TUNING_MODE = false;     // true = gamepad2 dpad sets speed by hand (for measuring)
+    public static double TUNING_STEP_TPS = 25;
 }

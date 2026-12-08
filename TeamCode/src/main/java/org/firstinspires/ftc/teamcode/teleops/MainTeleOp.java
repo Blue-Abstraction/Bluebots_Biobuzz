@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.Util.Alliance;
 import org.firstinspires.ftc.teamcode.Util.AutoAim;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 import org.firstinspires.ftc.teamcode.Util.AngleUtil;
+import org.firstinspires.ftc.teamcode.Util.ShotTable;
 
 /**
  * TeleOp, written once. BlueTeleOp / RedTeleOp only choose the alliance.
@@ -82,6 +83,9 @@ public abstract class MainTeleOp extends OpMode {
     private boolean haveLastHeading = false;
     private static final double OMEGA_SMOOTHING = 0.5;  // 0..1, lower = smoother but slower to react
 
+    private double flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
+    private double tuningTps = ShooterConstants.DEFAULT_TARGET_TPS;
+
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance());
@@ -121,8 +125,8 @@ public abstract class MainTeleOp extends OpMode {
 
         drive();
         intake();
-        shooter();
         targetHive();
+        shooter();
         turret();
         position();
 
@@ -164,7 +168,19 @@ public abstract class MainTeleOp extends OpMode {
         boolean stop = gamepad1.bWasPressed();
         if (stop) flywheelOn = false;
 
-        robot.flywheel.setTarget(flywheelOn ? ShooterConstants.DEFAULT_TARGET_TPS : 0);
+        double distance = AutoAim.distanceToGoal(pose, hivePose());
+
+        if (ShooterConstants.TUNING_MODE) {
+            if (gamepad2.dpadUpWasPressed())   tuningTps += ShooterConstants.TUNING_STEP_TPS;
+            if (gamepad2.dpadDownWasPressed()) tuningTps -= ShooterConstants.TUNING_STEP_TPS;
+            flywheelTargetTps = tuningTps;
+        } else if (ShooterConstants.USE_SHOT_TABLE) {
+            flywheelTargetTps = ShotTable.flywheelTps(distance);
+        } else {
+            flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
+        }
+
+        robot.flywheel.setTarget(flywheelOn ? flywheelTargetTps : 0);
 
         // Triggers are analog (0 to 1); past halfway counts as "held".
         if (stop) {
@@ -304,8 +320,12 @@ public abstract class MainTeleOp extends OpMode {
                 AutoAim.distanceToGoal(pose, hivePose()),
                 zone == Zone.MIDDLE ? "-- no shot --" : "IN ZONE");
         telemetry.addData("Flywheel", flywheelOn
-                ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...") + String.format(" (%.0f tps)", ShooterConstants.DEFAULT_TARGET_TPS)
+                ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...") + String.format(" (%.0f tps)", flywheelTargetTps)
                 : "off");
+        if (ShooterConstants.TUNING_MODE) {
+            telemetry.addData("TUNING", "dist %.1f in  ->  %.0f tps   (gp2 dpad up/down)",
+                    AutoAim.distanceToGoal(pose, hivePose()), tuningTps);
+        }
         telemetry.addData("Intake", gamepad1.left_bumper ? "OUT (LB held)" : intakeMode.toString());
 
         if (!autoAim) {

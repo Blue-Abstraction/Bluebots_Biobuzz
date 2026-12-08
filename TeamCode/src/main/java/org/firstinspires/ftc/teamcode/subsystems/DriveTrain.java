@@ -15,19 +15,6 @@ import org.firstinspires.ftc.teamcode.Constants.DriveConstants;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-/**
- * The drivetrain AFTER Pedro Pathing is tuned (Pedro 3.x).
- *
- * What changed from the first version:
- *   - Pedro's Follower now owns the four drive motors (its Mecanum class does the mixing,
- *     normalization and write-caching we used to do here) AND knows where the robot is.
- *   - This class no longer touches motors. It decides what to ASK the Follower for:
- *     manual driving, field-centric driving, holding position, heading lock, or a path.
- *   - follower.update() runs here, once per loop, so TeleOp and auto both get it from robot.update().
- *
- * The public TeleOp methods (drive, setSlowMode) keep the same meaning as before,
- * so MainTeleOp's driving lines don't change.
- */
 public class DriveTrain implements Subsystem {
     private final Follower follower;     // null until pedro/Constants.create() is filled in
     private final String setupError;
@@ -41,6 +28,7 @@ public class DriveTrain implements Subsystem {
     private boolean fieldCentric = true;
     private boolean driverInControl = false;  // false in auto, and while a goTo() path runs
     private Double lockedHeading = null;      // radians; null = the driver controls turning
+    private boolean holdWhenIdle = true;   // teleop turns this off if odometry fails
 
     public DriveTrain(HardwareMap hw, Alliance alliance) {
         this.alliance = alliance;
@@ -82,6 +70,11 @@ public class DriveTrain implements Subsystem {
 
     public void setFieldCentric(boolean on) {
         fieldCentric = on;
+    }
+
+    /** Position hold needs good odometry; turn it off in backup mode. */
+    public void setHoldWhenIdle(boolean on) {
+        holdWhenIdle = on;
     }
 
     public boolean isFieldCentric() {
@@ -170,7 +163,7 @@ public class DriveTrain implements Subsystem {
                         -alliance.driverForwardHeading());
             }
 
-            if (DriveConstants.HOLD_WHEN_IDLE) {
+            if (DriveConstants.HOLD_WHEN_IDLE && holdWhenIdle) {
                 ManualDrive.driveOrHold(follower, powers);  // sticks released + robot stopped -> hold position
             } else {
                 follower.manual(powers);

@@ -31,8 +31,8 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
  *   right trigger (hold) FIRE: dye rotor feeds balls
  *   left trigger (hold) dye rotor reverse (unjam)
  *   B                   stop shooting (flywheel + dye rotor off)
- *   Y                   switch target hive by hand (near <-> far). The target also switches
- *                       on its own when the robot drives into the other shooting zone.
+ *   Y                   odometry backup on/off: robot-centric drive, no hold, manual turret,
+ *                       default flywheel speed. Use if the OTOS fails. Long buzz = on, 3 blips = off.
  *                       One buzz = near, two = far.
  *   X                   turret auto-aim on / off (needs the turret encoder)
  *   dpad left / right   turn turret by hand (overrides auto-aim while held)
@@ -86,6 +86,8 @@ public abstract class MainTeleOp extends OpMode {
     private double flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
     private double tuningTps = ShooterConstants.DEFAULT_TARGET_TPS;
 
+    private boolean odometryBackup = false;
+
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance());
@@ -119,10 +121,9 @@ public abstract class MainTeleOp extends OpMode {
     @Override
     public void loop() {
         pose = robot.driveTrain.getPose();
-
-        pose = robot.driveTrain.getPose();
         updateOmega();
 
+        backupMode();
         drive();
         intake();
         targetHive();
@@ -174,7 +175,7 @@ public abstract class MainTeleOp extends OpMode {
             if (gamepad2.dpadUpWasPressed())   tuningTps += ShooterConstants.TUNING_STEP_TPS;
             if (gamepad2.dpadDownWasPressed()) tuningTps -= ShooterConstants.TUNING_STEP_TPS;
             flywheelTargetTps = tuningTps;
-        } else if (ShooterConstants.USE_SHOT_TABLE) {
+        } else if (ShooterConstants.USE_SHOT_TABLE && !odometryBackup) {
             flywheelTargetTps = ShotTable.flywheelTps(distance);
         } else {
             flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
@@ -201,6 +202,8 @@ public abstract class MainTeleOp extends OpMode {
      * the other zone, and nothing flip-flops in the no-shoot middle.
      */
     private void targetHive() {
+        if (odometryBackup) return;   // zones need the pose; keep the last target
+
         Zone zone = zoneOf(pose.y());
 
         if (zone != lastZone) {
@@ -215,10 +218,6 @@ public abstract class MainTeleOp extends OpMode {
             // Entering MIDDLE from a zone: keep the current target.
         }
         lastZone = zone;
-
-        if (gamepad1.yWasPressed()) {
-            setHive(hive == Hive.NEAR ? Hive.FAR : Hive.NEAR);
-        }
     }
 
     private void turret() {
@@ -227,7 +226,7 @@ public abstract class MainTeleOp extends OpMode {
             gamepad1.rumble(150);
         }
 
-        boolean canAutoAim = autoAim && robot.turret.hasEncoder();
+        boolean canAutoAim = autoAim && robot.turret.hasEncoder() && !odometryBackup;
 
         // Dpad always wins while held, so the driver can fix a bad aim instantly.
         if (gamepad1.dpad_right) {
@@ -308,11 +307,30 @@ public abstract class MainTeleOp extends OpMode {
         haveLastHeading = true;
     }
 
+    /** Y: odometry backup. Turns off everything that trusts the pose. */
+    private void backupMode() {
+        if (!gamepad1.yWasPressed()) return;
+
+        odometryBackup = !odometryBackup;
+        robot.driveTrain.setFieldCentric(!odometryBackup);
+        robot.driveTrain.setHoldWhenIdle(!odometryBackup);
+
+        if (odometryBackup) {
+            robot.driveTrain.unlockHeading();
+            gamepad1.rumble(1000);        // one long buzz: backup ON
+        } else {
+            gamepad1.rumbleBlips(3);      // three blips: back to normal
+        }
+    }
+
     // ============================================================ telemetry
 
     private void showTelemetry() {
         Zone zone = zoneOf(pose.y());
 
+        if (odometryBackup) {
+            telemetry.addLine("!! ODOMETRY BACKUP: robot-centric, aim by hand !!");
+        }
         telemetry.addData("Pose", "x=%.1f  y=%.1f  h=%.1f°",
                 pose.x(), pose.y(), Math.toDegrees(pose.heading()));
         telemetry.addData("Target hive", "%s  dist %.0f in  %s",

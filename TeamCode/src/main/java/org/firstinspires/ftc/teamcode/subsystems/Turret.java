@@ -64,6 +64,19 @@ public class Turret implements Subsystem {
         if (encoder != null) zeroTicks = encoder.getCurrentPosition();
     }
 
+    /**
+     * Tells the turret its current angle (rad, 0 = forward, + = left) without moving it.
+     * Used at teleop init to carry over where auto left the turret.
+     */
+    public void setAngleRad(double currentAngleRad) {
+        if (encoder == null) return;
+        double ticksFromForward = currentAngleRad / (2 * Math.PI)
+                * TurretConstants.ENCODER_TICKS_PER_REV
+                * TurretConstants.ENCODER_REVS_PER_TURRET_REV;
+        if (TurretConstants.ENCODER_REVERSED) ticksFromForward = -ticksFromForward;
+        zeroTicks = encoder.getCurrentPosition() - (int) Math.round(ticksFromForward);
+    }
+
     // ============================================================ sensing
 
     /** Turret angle relative to the robot's front, in radians. 0 = forward, + = left (CCW). */

@@ -93,6 +93,8 @@ public abstract class MainTeleOp extends OpMode {
                     PoseStorage.xInches, PoseStorage.yInches, Math.toDegrees(PoseStorage.headingRadians));
             robot.driveTrain.setPose(new Pose(
                     PoseStorage.xInches, PoseStorage.yInches, PoseStorage.headingRadians));
+            robot.turret.setAngleRad(PoseStorage.turretAngleRad);
+            telemetry.addData("Turret angle from auto", "%.0f°", Math.toDegrees(PoseStorage.turretAngleRad));
             PoseStorage.clear(); // used once; never reuse a stale pose
         } else {
             telemetry.addLine("No pose from auto: assuming the default start spot.");

@@ -225,7 +225,7 @@ public abstract class MainAuto extends OpMode {
         // Hand the final position to TeleOp, but only if Pedro was actually tracking it.
         if (robot.driveTrain.isConnected()) {
             Pose p = robot.driveTrain.getPose();
-            PoseStorage.save(p.x(), p.y(), p.heading(), alliance());
+            PoseStorage.save(p.x(), p.y(), p.heading(), robot.turret.getAngleRad(), alliance());
         }
         robot.stop();
     }

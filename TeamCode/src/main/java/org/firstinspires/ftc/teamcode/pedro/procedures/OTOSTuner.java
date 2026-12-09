@@ -9,10 +9,22 @@ import com.pedropathing.tuning.autotune.TuningOpMode;
 import com.pedropathing.utils.Angle;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
 
+/**
+ * Pedro's OTOS tuner, changed for Bluebots: every stage uses our OTOS_MOUNT_ANGLE_DEG
+ * (pedro/Constants), because our OTOS is mounted turned. Pedro's original assumed 0 degrees,
+ * so its push step read "forward" on the wrong axis and its offset came out rotated.
+ * SET THE MOUNT ANGLE FIRST: in Drive Test, pushing the robot forward must make x go UP.
+ */
 public class OTOSTuner extends Procedure {
+    /** The mount angle only, no x/y offset: what every measuring stage starts from. */
+    static Pose mountOnly() {
+        return new Pose(0, 0, Math.toRadians(Constants.OTOS_MOUNT_ANGLE_DEG));
+    }
+
     public OTOSTuner() {
         super("OTOS Tuner", "A procedure for tuning the OTOS localizer.");
     }
@@ -59,7 +71,7 @@ public class OTOSTuner extends Procedure {
                 "    c.name.set(\"" + name.get() + "\");\n" +
                 "    c.linearScalar.set(" + linearScalar + ");\n" +
                 "    c.angularScalar.set(" + angularScalar + ");\n" +
-                "    c.offset.set(new Pose(" + offsets.get(0) + ", " + offsets.get(1) + "));\n" +
+                "    c.offset.set(new Pose(" + offsets.get(0) + ", " + offsets.get(1) + ", Math.toRadians(OTOS_MOUNT_ANGLE_DEG)));\n" +
                 "    c.linearUnit.set(DistanceUnit.INCH);\n" +
                 "});");
     }
@@ -86,7 +98,7 @@ class OTOSLinearScalar extends TuningOpMode<Double> {
             c.linearUnit.set(DistanceUnit.INCH);
             c.linearScalar.set(1.0);
             c.angularScalar.set(1.0);
-            c.offset.set(Pose.zero());
+            c.offset.set(OTOSTuner.mountOnly());
         });
         OTOSLocalizer localizer = new OTOSLocalizer(hardwareMap, config);
         localizer.setPose(Pose.zero());
@@ -132,7 +144,7 @@ class OTOSAngularScalar extends TuningOpMode<Double> {
             c.linearUnit.set(DistanceUnit.INCH);
             c.linearScalar.set(1.0);
             c.angularScalar.set(1.0);
-            c.offset.set(Pose.zero());
+            c.offset.set(OTOSTuner.mountOnly());
         });
         OTOSLocalizer localizer = new OTOSLocalizer(hardwareMap, config);
         localizer.setPose(Pose.zero());
@@ -184,7 +196,7 @@ class OTOSOffsets extends TuningOpMode<List<Double>> {
             c.linearUnit.set(DistanceUnit.INCH);
             c.linearScalar.set(linearScalar);
             c.angularScalar.set(angularScalar);
-            c.offset.set(Pose.zero());
+            c.offset.set(OTOSTuner.mountOnly());
         });
         OTOSLocalizer localizer = new OTOSLocalizer(hardwareMap, config);
         localizer.setPose(Pose.zero());

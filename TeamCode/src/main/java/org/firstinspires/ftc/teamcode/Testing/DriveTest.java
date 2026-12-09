@@ -4,7 +4,7 @@ import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.drivetrains.Mecanum;
-import com.pedropathing.revhub.localizers.OTOSLocalizer;
+import com.pedropathing.localization.Localizer;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Plain driving for testing, with no time limit, BEFORE Pedro is fully tuned.
  *
  * Uses only the tuned motor directions (Constants.drivetrainConfig) and, if it's there,
- * the OTOS (Constants.localizerConfig). It does NOT need Foresight or TUNED = true.
+ * the OTOS (Constants.createLocalizer). It does NOT need Foresight or TUNED = true.
  *
  * FIELD-CENTRIC (default, needs the OTOS): pushing the stick forward always drives AWAY FROM THE
  * DRIVERS, whichever way the robot is facing. Only the OTOS heading is used, which is accurate
@@ -49,7 +49,7 @@ public class DriveTest extends OpMode {
     private static final double MIN_SCALAR = 0.872, MAX_SCALAR = 1.127;
 
     private Mecanum drivetrain;      // null if the motors aren't found
-    private OTOSLocalizer otos;      // null if the OTOS isn't found
+    private Localizer otos;          // null if the OTOS isn't found
     private SparkFunOTOS sensor;     // the chip itself, to read back what it's really using
     private String driveError = "";
     private String otosStatus = "";
@@ -72,7 +72,7 @@ public class DriveTest extends OpMode {
         // Only set up the OTOS if it actually answers.
         if (otosResponds()) {
             try {
-                otos = new OTOSLocalizer(hardwareMap, Constants.localizerConfig);
+                otos = Constants.createLocalizer(hardwareMap);
                 otos.setPose(new Pose(0, 0, 0));
                 readChipSettings();
             } catch (RuntimeException e) {
@@ -170,7 +170,7 @@ public class DriveTest extends OpMode {
             telemetry.addData("heading (deg)", "%.1f", Math.toDegrees(p.heading()));
             telemetry.addData("Chip linear scalar", chipLinearLine);
             telemetry.addData("Chip angular scalar", chipAngularLine);
-            telemetry.addData("Chip mount angle", chipMountLine);
+            telemetry.addData("Mount angle", chipMountLine);
 
             // Since the last Y press: how far, and in which direction (0 = straight forward, 90 = left).
             double moved = Math.hypot(p.x(), p.y());
@@ -201,21 +201,17 @@ public class DriveTest extends OpMode {
 
     /** Read once at INIT (the settings don't change while running, and I2C reads slow the loop). */
     private void readChipSettings() {
-        double configLinear = Constants.localizerConfig.linearScalar.get();
+        double configLinear = Constants.OTOS_LINEAR_SCALAR;
         chipLinear = sensor.getLinearScalar();
         boolean linearOk = Math.abs(chipLinear - configLinear) < 0.002;
         chipLinearLine = String.format("%.3f (config %.3f) %s", chipLinear, configLinear,
                 linearOk ? "OK" : "<- CHIP REJECTED IT: must be 0.872 to 1.127");
         chipAngularLine = String.format("%.3f (config %.3f)",
-                sensor.getAngularScalar(), Constants.localizerConfig.angularScalar.get());
+                sensor.getAngularScalar(), Constants.OTOS_ANGULAR_SCALAR);
 
-        // Pedro adds 90 degrees to the mount angle before sending it to the chip, so take it back off.
-        SparkFunOTOS.Pose2D off = sensor.getOffset();
-        double chipMountDeg = Math.toDegrees(Math.IEEEremainder(off.h - Math.PI / 2, 2 * Math.PI));
-        chipMountLine = String.format("%.0f deg (config %.0f deg), offset x %.2f y %.2f in",
-                chipMountDeg,
-                Math.toDegrees(Math.IEEEremainder(Constants.localizerConfig.offset.get().heading(), 2 * Math.PI)),
-                off.x, off.y);
+        // The mount angle and offset are now applied in our code (CorrectedOTOSLocalizer), not on the chip.
+        chipMountLine = String.format("%.0f deg, offset forward %.2f left %.2f in (applied in code)",
+                Constants.OTOS_MOUNT_ANGLE_DEG, Constants.OTOS_OFFSET_X_IN, Constants.OTOS_OFFSET_Y_IN);
     }
 
     @Override

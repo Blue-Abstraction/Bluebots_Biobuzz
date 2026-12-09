@@ -19,33 +19,6 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 import org.firstinspires.ftc.teamcode.Util.AngleUtil;
 import org.firstinspires.ftc.teamcode.Util.ShotTable;
 
-/**
- * TeleOp, written once. BlueTeleOp / RedTeleOp only choose the alliance.
- *
- * gamepad1 (everything):
- *   left stick          drive & strafe (field-centric)
- *   right stick         turn
- *   right bumper        intake on / off
- *   left bumper (hold)  intake reverse
- *   A                   flywheel on / off
- *   right trigger (hold) FIRE: dye rotor feeds balls
- *   left trigger (hold) dye rotor reverse (unjam)
- *   B                   stop shooting (flywheel + dye rotor off)
- *   Y                   odometry backup on/off: robot-centric drive, no hold, manual turret,
- *                       default flywheel speed. Use if the OTOS fails. Long buzz = on, 3 blips = off.
- *                       One buzz = near, two = far.
- *   X                   turret auto-aim on / off (needs the turret encoder)
- *   dpad left / right   turn turret by hand (overrides auto-aim while held)
- *   options / start     reset heading (the way the robot faces now = forward)
- *   share / back (hold) relocalize: robot backed into the corner
- *
- * gamepad2 (only these two):
- *   B                   intake off
- *   A                   intake reverse (stays reversed until turned off or back on)
- *
- * Every loop: read pose -> buttons -> intentions (set states/targets) -> robot.update() -> telemetry.
- * The TeleOp decides WHAT the robot should do; the subsystems decide HOW.
- */
 public abstract class MainTeleOp extends OpMode {
 
     /** NEAR = the hive closer to the audience (y = 54), FAR = the one farther away (y = FIELD - 54). */

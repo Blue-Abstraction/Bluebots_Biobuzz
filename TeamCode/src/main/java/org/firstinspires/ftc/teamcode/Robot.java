@@ -20,19 +20,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * The whole robot in one object. Every OpMode — TeleOp, auto, tuners — builds one of these
- * and calls update() once per loop. All 8 top-team repos we studied had this class
- * (23641 CurrentRobot, 772 RootSubsystem, 16750 Robot, 23511 Robot, 11138 Robot, ...).
- *
- * update() does the same three things every loop, in this order:
- *   1. READ    - clear the bulk-read cache so every sensor/encoder read this loop is fresh
- *                but only costs ONE trip to each hub (huge loop-time win)
- *   2. THINK   - each subsystem runs its control math
- *   3. WRITE   - each subsystem sends its outputs (skipping writes that didn't change)
- *
- * Adding a mechanism = write a class that implements Subsystem, then one register() line below.
- */
 public class Robot {
     public final Alliance alliance;
 
@@ -41,7 +28,6 @@ public class Robot {
     public final Flywheel flywheel;
     public final DyeRotor dyeRotor;
     public final Turret turret;
-    public final Hood hood;
     private final List<Subsystem> subsystems = new ArrayList<>();
     private final List<LynxModule> hubs;
     private final VoltageSensor voltageSensor;
@@ -69,7 +55,6 @@ public class Robot {
         flywheel   = register(new Flywheel(hardwareMap, this::getVoltage));
         dyeRotor   = register(new DyeRotor(hardwareMap, this::getVoltage));
         turret     = register(new Turret(hardwareMap));
-        hood       = register(new Hood(hardwareMap));
     }
 
     private <T extends Subsystem> T register(T subsystem) {

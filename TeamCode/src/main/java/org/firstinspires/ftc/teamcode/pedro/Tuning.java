@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.pedro;
 
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.revhub.drivetrains.Mecanum;
-import com.pedropathing.revhub.localizers.OTOSLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.Tuner;
 
@@ -23,7 +22,8 @@ public class Tuning {
         return new MecanumTuner();
     }
 
-    // 2. OTOS scalars and mounting offset. Keep the robot still when it starts: the OTOS calibrates its IMU.
+    // 2. NOT NEEDED for our robot: our OTOS ignores its offset settings, so we measure with Drive Test
+    //    instead (see pedro/Constants). Kept only so the list matches Pedro's docs.
     @Tuner
     public static Procedure otosTuner() {
         return new OTOSTuner();
@@ -33,7 +33,7 @@ public class Tuning {
     @Tuner
     public static Procedure foresightTuner() {
         return new ForesightTuner(
-                hardwareMap -> new OTOSLocalizer(hardwareMap, Constants.localizerConfig),
+                Constants::createLocalizer,   // our corrected OTOS, not Pedro's plain one
                 hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 
@@ -42,7 +42,7 @@ public class Tuning {
     public static Procedure tests() {
         return new Tests(
                 hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig),
-                hardwareMap -> new OTOSLocalizer(hardwareMap, Constants.localizerConfig),
+                Constants::createLocalizer,
                 () -> new Foresight(Constants.foresightConfig));
     }
 }

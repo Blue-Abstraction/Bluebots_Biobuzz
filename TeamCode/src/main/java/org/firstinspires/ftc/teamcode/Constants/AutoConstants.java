@@ -28,8 +28,8 @@ public class AutoConstants {
     // ---------------------------------------------------------------- positions
     // Headings: your positions keep the robot's length along y everywhere, so 90 (facing +y)
     // is the starting guess. PLACEHOLDER: set each one to where the robot's FRONT really faces.
-    // While the turret can't aim by itself, the robot's heading at each SHOOT spot must point
-    // the shooter at the goal.
+    // NOTE: our X-drive's forward is the frame's DIAGONAL, so at 90 the frame sits turned 45 degrees
+    // to the walls. Check the wall spots (START, COLLECT_1, PARK) on the real robot.
 
     /** Steps 1-2: start here, and shoot from here. */
     public static double START_X = 60;

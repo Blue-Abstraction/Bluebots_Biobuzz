@@ -24,7 +24,6 @@ public class DriveTrain implements Subsystem {
 
     // Driver intent, in OUR convention: +strafe = right, +turn = clockwise (same as the old DriveTrain)
     private double forward, strafe, turn;
-    private double speedScale = 1.0;
     private boolean fieldCentric = true;
     private boolean driverInControl = false;  // false in auto, and while a goTo() path runs
     private Double lockedHeading = null;      // radians; null = the driver controls turning
@@ -62,10 +61,6 @@ public class DriveTrain implements Subsystem {
         if (sticksMoving || !isFollowingPath()) {
             driverInControl = true;
         }
-    }
-
-    public void setSlowMode(boolean slow) {
-        speedScale = slow ? DriveConstants.SLOW_MODE_SCALE : 1.0;
     }
 
     public void setFieldCentric(boolean on) {
@@ -148,9 +143,9 @@ public class DriveTrain implements Subsystem {
             // Pedro's convention is +strafe = LEFT and +turn = COUNTER-clockwise: the opposite of ours.
             // Converting here, in ONE place, means TeleOp never has to think about it.
             DrivePowers powers = new DrivePowers(
-                    forward * speedScale,
-                    -strafe * speedScale,
-                    -turn * speedScale);
+                    forward,
+                    -strafe,
+                    -turn);
 
             if (lockedHeading != null) {
                 headingPid.kP = DriveConstants.HEADING_kP;   // re-read so live tuning works

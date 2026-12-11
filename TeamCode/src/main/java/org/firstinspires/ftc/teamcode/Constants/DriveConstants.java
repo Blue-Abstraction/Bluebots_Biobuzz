@@ -14,17 +14,13 @@ public class DriveConstants {
     /** Stick values smaller than this are treated as zero. */
     public static double STICK_DEADBAND = 0.05;
 
-    /** Multiplier applied when the driver holds "slow mode". */
-    public static double SLOW_MODE_SCALE = 0.35;
-
     /**
-     * Field-centric: the heading (radians, Pedro field coordinates) the robot has when it points
-     * straight AWAY from your drivers. PLACEHOLDERS — measure on the BIOBUZZ field: point the robot
-     * away from the driver station and read "Pose" heading on telemetry. If the two alliances' drivers
-     * stand on opposite walls, red will be blue + 180 degrees.
+     * Field-centric: the heading (radians, field coordinates) the robot has when it points
+     * straight AWAY from your drivers. Red drivers stand at the left wall (x = 0), so away from
+     * them is +x = 0 degrees; blue drivers stand at the opposite wall, so 180 degrees.
      */
-    public static double BLUE_DRIVER_FORWARD_HEADING = Math.toRadians(90);
-    public static double RED_DRIVER_FORWARD_HEADING  = Math.toRadians(90);
+    public static double BLUE_DRIVER_FORWARD_HEADING = Math.toRadians(180);
+    public static double RED_DRIVER_FORWARD_HEADING  = Math.toRadians(0);
 
     /** Heading lock: turn power per radian of error, and damping on turn speed. Start here, tune live. */
     public static double HEADING_kP = 1.0;

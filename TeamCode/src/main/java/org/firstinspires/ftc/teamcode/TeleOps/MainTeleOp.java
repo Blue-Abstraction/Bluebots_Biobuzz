@@ -169,10 +169,9 @@ public abstract class MainTeleOp extends OpMode {
     }
 
     /**
-     * Picks the hive automatically when the robot ENTERS a shooting zone, and lets the
-     * driver flip it with Y at any time. Because the automatic switch only happens on
-     * entering a zone (not every loop), a Y press sticks until the robot drives into
-     * the other zone, and nothing flip-flops in the no-shoot middle.
+     * Picks the hive automatically when the robot ENTERS a shooting zone. Because the switch
+     * only happens on entering a zone (not every loop), nothing flip-flops in the no-shoot middle:
+     * the last target is kept until the robot drives into the other zone.
      */
     private void targetHive() {
         if (odometryBackup) return;   // zones need the pose; keep the last target
@@ -231,10 +230,7 @@ public abstract class MainTeleOp extends OpMode {
         }
         relocalizeHeld = held;
         if (held && !relocalizeDone && relocalizeHold.seconds() >= DriveConstants.RELOCALIZE_HOLD_SECONDS) {
-            robot.driveTrain.setPose(alliance().fromPlan(AutoConstants.PLAN_ALLIANCE, new Pose(
-                    DriveConstants.RELOCALIZE_X,
-                    DriveConstants.RELOCALIZE_Y,
-                    Math.toRadians(DriveConstants.RELOCALIZE_HEADING_DEG))));
+            robot.driveTrain.setPose(nearestCornerPose());
             relocalizeDone = true;      // once per hold
             gamepad1.rumble(500);
         }
@@ -294,6 +290,27 @@ public abstract class MainTeleOp extends OpMode {
         } else {
             gamepad1.rumbleBlips(3);      // three blips: back to normal
         }
+    }
+
+    /**
+     * Relocalize at ANY corner. The robot is backed into a corner, flush against both walls.
+     * Odometry is never off by more than a few inches, so the corner nearest the current estimate
+     * is the one we're in, and the nearest multiple of 90 degrees is the real heading.
+     */
+    private Pose nearestCornerPose() {
+        double field = RobotConstants.FIELD_WIDTH_IN;
+
+        // Snap the heading to the nearest 0 / 90 / 180 / 270.
+        double heading = Math.round(pose.heading() / (Math.PI / 2)) * (Math.PI / 2);
+
+        // Facing along x (0 or 180): the robot's LENGTH runs along x. Facing along y: its WIDTH does.
+        boolean facingAlongX = Math.abs(Math.cos(heading)) > 0.5;
+        double halfX = (facingAlongX ? RobotConstants.ROBOT_LENGTH_IN : RobotConstants.ROBOT_WIDTH_IN) / 2;
+        double halfY = (facingAlongX ? RobotConstants.ROBOT_WIDTH_IN : RobotConstants.ROBOT_LENGTH_IN) / 2;
+
+        double x = pose.x() < field / 2 ? halfX : field - halfX;
+        double y = pose.y() < field / 2 ? halfY : field - halfY;
+        return new Pose(x, y, heading);
     }
 
     // ============================================================ telemetry

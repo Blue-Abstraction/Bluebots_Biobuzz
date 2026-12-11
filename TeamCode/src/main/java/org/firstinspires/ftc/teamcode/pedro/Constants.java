@@ -4,14 +4,11 @@ import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.localization.Localizer;
-import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.pedropathing.revhub.localizers.OTOSConfig;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
 
 /**
@@ -19,7 +16,7 @@ import org.firstinspires.ftc.teamcode.Constants.HardwareNames;
  *
  * TUNING DAY, in order:
  *   1. Mecanum tuner   -> drivetrainConfig (done)
- *   2. OTOS            -> the OTOS_ numbers below, measured with Drive Test (done; Pedro's OTOS tuner can't, see below)
+ *   2. OTOS            -> the OTOS_ numbers below, measured with the "OTOS Calibration" OpMode
  *   3. Foresight tuner -> foresightConfig   (needs 1 and 2 first)
  *   4. Run Tests (Driving, Localization, Hold, Line, Curve)
  *   5. Only then set TUNED = true.
@@ -45,43 +42,36 @@ public class Constants {
     });
 
     // ---- 2. OTOS ----
-    // Our OTOS accepts its scalars but IGNORES its offset settings (Drive Test showed the chip's offset
-    // stuck at 0). So the mount angle and offset are applied in our own code: pedro/CorrectedOTOSLocalizer.
-    // Pedro's OTOS tuner relies on the chip's offset, so it can't measure these for us: use Drive Test.
+    // Our OTOS accepts its scalars but IGNORES its offset settings, so the mount angle and offset are
+    // applied in our own code (pedro/CorrectedOTOSLocalizer). Measure them with the "OTOS Calibration"
+    // OpMode (Testing group), in this order. It shows the number to type in after each step.
+    //   1. Mount angle  (push straight forward)
+    //   2. Linear scalar (push 48 in against a wall stop)
+    //   3. Offset        (turn 180 degrees around the robot's center)
+    //   4. Check         (spin in place: drift should stay under ~0.5 in)
 
-    /** From Drive Test: 48 in wall-stop pushes (linear) and 10 careful turns (angular). */
-    public static double OTOS_LINEAR_SCALAR = 1.088;
-    public static double OTOS_ANGULAR_SCALAR = 0.9959303262121486;
+    /** From 48 in wall-stop pushes. The OTOS only accepts 0.872 to 1.127. */
+    public static double OTOS_LINEAR_SCALAR = 1.017;
+
+    /** From 10 careful full turns. */
+    public static double OTOS_ANGULAR_SCALAR = 0.990;
+
+    /** Turns the OTOS readings so the robot's forward is +x. Step 1. */
+    public static double OTOS_MOUNT_ANGLE_DEG = 47;
 
     /**
-     * Turns the OTOS readings so the robot's forward is +x. CHECK in Drive Test: press Y, push the
-     * robot forward: x goes UP and "direction" reads about 0. If it reads about 180, use 90 instead.
-     */
-    public static double OTOS_MOUNT_ANGLE_DEG = -90;
-
-    /**
-     * Where the OTOS is, measured from the robot's center, in inches:
+     * Where the OTOS is, measured from the robot's center, in inches. Step 3.
      *   X = forward (+) / back (-),   Y = left (+) / right (-).
-     * From the 180 degree turn test (it read x 0.7, y 19.75 -> sensor ~10 in to one side).
-     * CHECK in Drive Test: press Y, turn in place: x and y should stay within ~0.5 in of 0.
+     * 0, 0 = "not measured yet": positions are then off while the robot turns.
      */
-    public static double OTOS_OFFSET_X_IN = 0.35;
-    public static double OTOS_OFFSET_Y_IN = 9.875;
+    public static double OTOS_OFFSET_X_IN = -7.18;   // 7.2 in behind the center
+    public static double OTOS_OFFSET_Y_IN = 7.08;    // 7.1 in left of the center
 
-    /** The OTOS localizer every OpMode uses (Drive Test, TeleOp, autos, Foresight tuner, Tests). */
+    /** The OTOS localizer every OpMode uses (TeleOp, autos, Drive Test, Foresight tuner, Tests). */
     public static Localizer createLocalizer(HardwareMap hardwareMap) {
         return new CorrectedOTOSLocalizer(hardwareMap, OTOS_LINEAR_SCALAR, OTOS_ANGULAR_SCALAR,
                 Math.toRadians(OTOS_MOUNT_ANGLE_DEG), OTOS_OFFSET_X_IN, OTOS_OFFSET_Y_IN);
     }
-
-    /** Only used by Pedro's OTOS tuner, which we no longer need. Not used for driving. */
-    public static OTOSConfig localizerConfig = new OTOSConfig(c -> {
-        c.name.set(HardwareNames.OTOS);
-        c.linearScalar.set(OTOS_LINEAR_SCALAR);
-        c.angularScalar.set(OTOS_ANGULAR_SCALAR);
-        c.offset.set(new Pose(0, 0));
-        c.linearUnit.set(DistanceUnit.INCH);
-    });
 
     // ---- 3. Foresight tuner ----
     // Empty until tuned. Pedro only complains about missing values when it actually uses them,

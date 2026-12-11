@@ -7,7 +7,6 @@ import com.pedropathing.tuning.autotune.Tuner;
 
 import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
-import org.firstinspires.ftc.teamcode.pedro.procedures.OTOSTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
 /**
@@ -22,12 +21,8 @@ public class Tuning {
         return new MecanumTuner();
     }
 
-    // 2. NOT NEEDED for our robot: our OTOS ignores its offset settings, so we measure with Drive Test
-    //    instead (see pedro/Constants). Kept only so the list matches Pedro's docs.
-    @Tuner
-    public static Procedure otosTuner() {
-        return new OTOSTuner();
-    }
+    // 2. OTOS: NOT a Pedro tuner on this robot. Use the "OTOS Calibration" OpMode (Testing group),
+    //    then put its numbers in pedro/Constants.
 
     // 3. Path-following gains. Needs steps 1 and 2 pasted into Constants first.
     @Tuner

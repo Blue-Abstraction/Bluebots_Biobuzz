@@ -91,9 +91,25 @@ public class DriveTrain implements Subsystem {
      * heading is re-zeroed so field-centric "forward" is correct again. Fixes heading drift mid-match.
      */
     public void resetHeading() {
-        if (follower != null) follower.setHeading(alliance.driverForwardHeading());
+        if (follower == null) return;
+        follower.setHeading(alliance.driverForwardHeading());
+        forgetHoldTarget();
     }
 
+    public void setPose(Pose pose) {
+        if (follower == null) return;
+        follower.setPose(pose);
+        forgetHoldTarget();
+    }
+
+    /**
+     * After the robot's believed position or heading jumps, the old hold target is in the old numbers,
+     * so holding would drive the robot "back" to it. Switch to manual with zero power instead;
+     * the next loop holds again at the NEW position. (Never interrupts a path being followed.)
+     */
+    private void forgetHoldTarget() {
+        if (!follower.following()) follower.manual(new DrivePowers(0, 0, 0));
+    }
     /** Drive itself to a spot on the field (a scoring position, say). Moving a stick cancels it. */
     public void goTo(Pose target) {
         if (follower == null) return;
@@ -104,9 +120,6 @@ public class DriveTrain implements Subsystem {
 
     // ======================= Position (TeleOp + auto) =======================
 
-    public void setPose(Pose pose) {
-        if (follower != null) follower.setPose(pose);
-    }
 
     public Pose getPose() {
         return follower == null ? Pose.zero() : follower.pose();
@@ -159,7 +172,7 @@ public class DriveTrain implements Subsystem {
             }
 
             if (DriveConstants.HOLD_WHEN_IDLE && holdWhenIdle) {
-                ManualDrive.driveOrHold(follower, powers);  // sticks released + robot stopped -> hold position
+                driveOrHoldScaled(powers);
             } else {
                 follower.manual(powers);
             }
@@ -177,6 +190,20 @@ public class DriveTrain implements Subsystem {
         if (follower != null) {
             follower.stop();
             follower.drivetrain.stop();
+        }
+    }
+
+    /** Pedro's ManualDrive.driveOrHold, but holding WITH the hold scaling from foresightConfig. */
+    private void driveOrHoldScaled(DrivePowers powers) {
+        boolean input = Math.abs(powers.forward()) > 0.1
+                || Math.abs(powers.strafe()) > 0.1
+                || Math.abs(powers.turn()) > 0.1;
+        if ((follower.manual() || follower.idle())
+                && !input
+                && follower.velocity().toVector2D().magnitude() < 0.2) {
+            follower.hold(follower.pose(), true);   // sticks released and stopped: hold here
+        } else if (input || follower.manual()) {
+            follower.manual(powers);
         }
     }
 

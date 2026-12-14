@@ -32,7 +32,7 @@ public class DriveConstants {
     /** Where TeleOp assumes the robot starts if no auto ran (practice). Blue side; red is calculated (see Util/Alliance). PLACEHOLDER. */
     public static double DEFAULT_START_X = RobotConstants.FIELD_WIDTH_IN / 2;   // field center
     public static double DEFAULT_START_Y = RobotConstants.FIELD_WIDTH_IN / 2;
-    public static double DEFAULT_START_HEADING = Math.toRadians(90);
+    public static double DEFAULT_START_HEADING = Math.toRadians(180);
 
     public static double RELOCALIZE_X = RobotConstants.ROBOT_WIDTH_IN / 2;
     public static double RELOCALIZE_Y = RobotConstants.ROBOT_LENGTH_IN / 2;

@@ -145,7 +145,7 @@ class TestsHold extends TuningOpMode<Boolean> {
         waitForStart();
         follower.setPose(Pose.zero());
         follower.update();
-        follower.hold(Pose.zero());
+        follower.hold(Pose.zero(), true);
         while (opModeIsActive()) {
             follower.update();
         }

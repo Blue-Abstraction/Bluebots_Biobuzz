@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.DriveTrain;
 import org.firstinspires.ftc.teamcode.Subsystems.DyeRotor;
 import org.firstinspires.ftc.teamcode.Subsystems.Flywheel;
-import org.firstinspires.ftc.teamcode.Subsystems.Hood;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Subsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
@@ -20,6 +19,10 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * The whole robot: every subsystem, plus the once-per-loop housekeeping.
+ * OpModes create one Robot, tell its subsystems what to do, then call update() once per loop.
+ */
 public class Robot {
     public final Alliance alliance;
 
@@ -92,9 +95,10 @@ public class Robot {
         t.addData("Loop", "%.1f ms (%.0f Hz)", loopTimeMs, loopTimeMs > 0 ? 1000.0 / loopTimeMs : 0);
         t.addData("Battery", "%.2f V", voltage);
         t.addData("Alliance", alliance);
+        driveTrain.addTelemetry(t);   // pose and heading: always shown
         if (RobotConstants.VERBOSE_TELEMETRY) {
             for (Subsystem s : subsystems) {
-                s.addTelemetry(t);
+                if (s != driveTrain) s.addTelemetry(t);
             }
         }
     }

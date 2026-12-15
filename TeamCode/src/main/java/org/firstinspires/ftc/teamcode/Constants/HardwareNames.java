@@ -3,9 +3,7 @@ package org.firstinspires.ftc.teamcode.Constants;
 /**
  * Every name in the Driver Station robot configuration lives HERE and only here.
  * If a wire moves or a device gets renamed, you change one line instead of hunting
- * through every OpMode. (Pattern used by 16750 Technototes, 11138, 31666.)
- *
- * These match the names your existing Template / TeachingDrivingOpMode already used.
+ * through every OpMode.
  */
 public final class HardwareNames {
     private HardwareNames() {}
@@ -26,9 +24,15 @@ public final class HardwareNames {
 
     public static final String TURRET = "turret";
 
-    public static final String HOOD = "hood";
+    public static final String HOOD = "hood";   // not used: the hood is fixed
 
     public static final String OTOS = "otos";
 
+    /**
+     * The turret encoder plugs into the encoder port of a MOTOR port (all 8 motor ports are taken),
+     * so this must be the name of the motor on that port, ideally a drive motor such as FRONT_LEFT
+     * (the OTOS does the tracking, so drive encoders are free). Not the flywheel: it needs its own.
+     * While this name isn't in the configuration, auto-aim is off and the dpad still works.
+     */
     public static final String TURRET_ENCODER = "turretEncoder";
 }

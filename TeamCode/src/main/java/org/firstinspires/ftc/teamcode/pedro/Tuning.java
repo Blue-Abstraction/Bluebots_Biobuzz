@@ -25,6 +25,7 @@ public class Tuning {
     //    then put its numbers in pedro/Constants.
 
     // 3. Path-following gains. Needs steps 1 and 2 pasted into Constants first.
+    //    Plain Mecanum on purpose: the tuner measures the robot at raw full power, without the soft start.
     @Tuner
     public static Procedure foresightTuner() {
         return new ForesightTuner(
@@ -33,10 +34,11 @@ public class Tuning {
     }
 
     // 4. Driving / Localization / Hold / Line / Curve tests. Needs step 3 pasted first.
+    //    Same drivetrain as the autos (with the soft start), so the tests show how the autos will drive.
     @Tuner
     public static Procedure tests() {
         return new Tests(
-                hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig),
+                Constants::createDrivetrain,
                 Constants::createLocalizer,
                 () -> new Foresight(Constants.foresightConfig));
     }

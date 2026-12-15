@@ -1,4 +1,9 @@
 package org.firstinspires.ftc.teamcode.Util;
+
+/**
+ * Hands the robot's position from auto to TeleOp. Static fields survive between OpModes
+ * (until the app restarts). Auto saves in stop(); TeleOp reads it once in init(), then clears it.
+ */
 public final class PoseStorage {
     private PoseStorage() {}
 

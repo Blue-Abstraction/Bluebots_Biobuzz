@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.Util.CachedMotor;
 
 import java.util.function.DoubleSupplier;
 
+/** Feeds balls into the flywheel: SPIN to fire, REVERSE to unjam. Voltage-compensated power. */
 public class DyeRotor implements Subsystem {
 
     public enum State { SPIN, REVERSE, OFF }
@@ -33,13 +34,11 @@ public class DyeRotor implements Subsystem {
     }
 
     public State getState() {
-        return this.state;
+        return state;
     }
+
     public void setState(State state) {
         this.state = state;
-    }
-    public void toggle() {
-        state = (state == State.OFF) ? State.SPIN : State.OFF;
     }
 
     @Override

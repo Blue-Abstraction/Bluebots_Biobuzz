@@ -70,7 +70,7 @@ public class WheelTest extends OpMode {
         run(backRight,  gamepad1.b ? p : 0);
 
         telemetry.addData("Power", "%.1f %s", power, gamepad1.right_bumper ? "(BACKWARDS)" : "");
-        show("X  front left ", org.firstinspires.ftc.teamcode.Constants.HardwareNames.FRONT_LEFT, frontLeft);
+        show("X  front left ", HardwareNames.FRONT_LEFT, frontLeft);
         show("Y  front right", HardwareNames.FRONT_RIGHT, frontRight);
         show("A  back left  ", HardwareNames.BACK_LEFT, backLeft);
         show("B  back right ", HardwareNames.BACK_RIGHT, backRight);

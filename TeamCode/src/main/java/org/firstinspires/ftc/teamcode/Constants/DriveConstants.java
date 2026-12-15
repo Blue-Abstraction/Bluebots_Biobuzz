@@ -3,11 +3,7 @@ package org.firstinspires.ftc.teamcode.Constants;
 import com.bylazar.configurables.annotations.Configurable;
 
 /**
- * Drive settings once Pedro is tuned.
- *
- * GONE from the old version: motor directions and the write-cache tolerance.
- * Those now live in Pedro's MecanumConfig in pedro/Constants.java (the Mecanum tuner prints it for you).
- *
+ * Driving settings for TeleOp. (Motor directions and Pedro's settings live in pedro/Constants.)
  */
 @Configurable
 public class DriveConstants {
@@ -15,27 +11,31 @@ public class DriveConstants {
     public static double STICK_DEADBAND = 0.05;
 
     /**
-     * Field-centric: the heading (radians, field coordinates) the robot has when it points
-     * straight AWAY from your drivers. Red drivers stand at the left wall (x = 0), so away from
-     * them is +x = 0 degrees; blue drivers stand at the opposite wall, so 180 degrees.
+     * Limits how fast forward/sideways power can change, in "full stick per second".
+     * 0 = off (instant). Try 5 (full speed in 0.2 s) if the robot rocks when it starts and stops:
+     * rocking moves the OTOS up and down, and it then misreads distances while driving fast.
+     */
+    public static double STICK_RAMP_PER_SEC = 0;
+
+    /**
+     * Field-centric: the heading (radians) the robot has when it points straight AWAY from your
+     * drivers. Red drivers stand at the RED wall (x = 0), so away from them is +x = 0 degrees.
+     * Blue drivers stand at the BLUE wall, so 180 degrees.
      */
     public static double BLUE_DRIVER_FORWARD_HEADING = Math.toRadians(180);
     public static double RED_DRIVER_FORWARD_HEADING  = Math.toRadians(0);
 
-    /** Heading lock: turn power per radian of error, and damping on turn speed. Start here, tune live. */
-    public static double HEADING_kP = 1.0;
-    public static double HEADING_kD = 0.05;
-
     /** When the sticks are released and the robot stops, actively hold position (resists being pushed). */
     public static boolean HOLD_WHEN_IDLE = true;
 
-    /** Where TeleOp assumes the robot starts if no auto ran (practice). Blue side; red is calculated (see Util/Alliance). PLACEHOLDER. */
-    public static double DEFAULT_START_X = RobotConstants.FIELD_WIDTH_IN / 2;   // field center
+    /**
+     * TeleOp without an auto first (practice): where the robot is assumed to start.
+     * Field center, facing AWAY FROM YOUR DRIVERS. So: set the robot down facing away from the
+     * drivers before INIT. Hold Share in a corner to fix the position after that.
+     */
+    public static double DEFAULT_START_X = RobotConstants.FIELD_WIDTH_IN / 2;
     public static double DEFAULT_START_Y = RobotConstants.FIELD_WIDTH_IN / 2;
-    public static double DEFAULT_START_HEADING = Math.toRadians(180);
 
-    public static double RELOCALIZE_X = RobotConstants.ROBOT_WIDTH_IN / 2;
-    public static double RELOCALIZE_Y = RobotConstants.ROBOT_LENGTH_IN / 2;
-    public static double RELOCALIZE_HEADING_DEG = 90;
+    /** How long Share/Back must be held to relocalize, so a bump doesn't trigger it. */
     public static double RELOCALIZE_HOLD_SECONDS = 0.5;
 }

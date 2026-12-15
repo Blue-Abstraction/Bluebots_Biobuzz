@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.Util.Alliance;
  * Units: inches on the 141.5 x 141.5 field (RobotConstants.FIELD_WIDTH_IN); headings in DEGREES (converted in code).
  * L and W are the robot's length and width (RobotConstants), so "L / 2" means
  * "the robot's center when its back (or front) touches the wall".
- *
  */
 @Configurable
 public class AutoConstants {
@@ -26,10 +25,10 @@ public class AutoConstants {
     private static final double FIELD = RobotConstants.FIELD_WIDTH_IN;
 
     // ---------------------------------------------------------------- positions
-    // Headings: your positions keep the robot's length along y everywhere, so 90 (facing +y)
-    // is the starting guess. PLACEHOLDER: set each one to where the robot's FRONT really faces.
-    // NOTE: our X-drive's forward is the frame's DIAGONAL, so at 90 the frame sits turned 45 degrees
-    // to the walls. Check the wall spots (START, COLLECT_1, PARK) on the real robot.
+    // Headings: 90 = the robot's front faces the FAR wall (+y). The robot never turns in this plan,
+    // so every heading is 90. The robot's front is a FLAT side (the way it drives with the stick
+    // pushed forward), so at 90 a flat side touches each wall and "L / 2 from the wall" is right.
+    // The turret, not the robot, points the shooter at the hive.
 
     /** Steps 1-2: start here, and shoot from here. */
     public static double START_X = 60;

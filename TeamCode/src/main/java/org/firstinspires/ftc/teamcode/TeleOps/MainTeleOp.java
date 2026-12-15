@@ -4,7 +4,6 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Constants.AutoConstants;
 import org.firstinspires.ftc.teamcode.Constants.DriveConstants;
 import org.firstinspires.ftc.teamcode.Constants.FieldConstants;
 import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
@@ -14,11 +13,24 @@ import org.firstinspires.ftc.teamcode.Subsystems.DyeRotor;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
-import org.firstinspires.ftc.teamcode.Util.AutoAim;
-import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 import org.firstinspires.ftc.teamcode.Util.AngleUtil;
+import org.firstinspires.ftc.teamcode.Util.AutoAim;
+import org.firstinspires.ftc.teamcode.Util.FieldText;
+import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 import org.firstinspires.ftc.teamcode.Util.ShotTable;
 
+/**
+ * TeleOp, written once. BlueTeleOp / RedTeleOp only choose the alliance.
+ * The full button layout is on the "Bluebots Driver Controls" page.
+ *
+ * gamepad1: sticks drive (field-centric), RB intake on/off, LB (hold) intake reverse,
+ *   A flywheel on/off, RT (hold) fire, LT (hold) unjam, B stop shooting,
+ *   X turret auto-aim on/off, dpad left/right turret by hand, Y odometry backup,
+ *   Options reset heading (robot facing AWAY from the drivers), Share (hold) relocalize in a corner.
+ * gamepad2: B intake off, A intake reverse.
+ *
+ * Every loop: read the pose once -> buttons set what each mechanism should do -> robot.update().
+ */
 public abstract class MainTeleOp extends OpMode {
 
     /** NEAR = the hive closer to the audience (y = 54), FAR = the one farther away (y = FIELD - 54). */
@@ -60,14 +72,15 @@ public abstract class MainTeleOp extends OpMode {
     private double tuningTps = ShooterConstants.DEFAULT_TARGET_TPS;
 
     private boolean odometryBackup = false;
+    private String lastRelocalize = "";
 
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance());
 
-        // Tell Pedro where the robot is: auto's final pose if an auto just ran,
-        // otherwise the default start spot (practice).
-        if (PoseStorage.valid) {
+        // Tell Pedro where the robot is: the auto's final pose if an auto just ran for this
+        // alliance, otherwise the practice default.
+        if (PoseStorage.valid && PoseStorage.alliance == alliance()) {
             telemetry.addData("Start pose from auto", "(%.1f, %.1f, %.0f°)",
                     PoseStorage.xInches, PoseStorage.yInches, Math.toDegrees(PoseStorage.headingRadians));
             robot.driveTrain.setPose(new Pose(
@@ -76,11 +89,14 @@ public abstract class MainTeleOp extends OpMode {
             telemetry.addData("Turret angle from auto", "%.0f°", Math.toDegrees(PoseStorage.turretAngleRad));
             PoseStorage.clear(); // used once; never reuse a stale pose
         } else {
-            telemetry.addLine("No pose from auto: assuming the default start spot.");
-            robot.driveTrain.setPose(alliance().pose(
+            PoseStorage.clear();
+            // Practice: assume the field center, facing AWAY FROM OUR DRIVERS.
+            robot.driveTrain.setPose(new Pose(
                     DriveConstants.DEFAULT_START_X,
                     DriveConstants.DEFAULT_START_Y,
-                    DriveConstants.DEFAULT_START_HEADING));
+                    alliance().driverForwardHeading()));
+            telemetry.addLine("No auto ran: the robot must be FACING AWAY FROM YOUR DRIVERS now.");
+            telemetry.addLine("(If not, point it away and press Options. Hold Share in a corner to fix x/y.)");
         }
 
         if (!robot.turret.hasEncoder()) {
@@ -230,9 +246,12 @@ public abstract class MainTeleOp extends OpMode {
         }
         relocalizeHeld = held;
         if (held && !relocalizeDone && relocalizeHold.seconds() >= DriveConstants.RELOCALIZE_HOLD_SECONDS) {
-            robot.driveTrain.setPose(nearestCornerPose());
+            Pose corner = nearestCornerPose();
+            robot.driveTrain.setPose(corner);
             relocalizeDone = true;      // once per hold
             gamepad1.rumble(500);
+            lastRelocalize = String.format("(%.1f, %.1f), facing %s",
+                    corner.x(), corner.y(), FieldText.toward(corner.heading()));
         }
     }
 
@@ -255,8 +274,7 @@ public abstract class MainTeleOp extends OpMode {
 
     /** Field position of the selected hive for our alliance. */
     private Pose hivePose() {
-        boolean red = alliance() == Alliance.RED;   // adjust if your Alliance enum is named differently
-        if (red) return hive == Hive.FAR ? FieldConstants.RED_FAR  : FieldConstants.RED_NEAR;
+        if (alliance().isRed()) return hive == Hive.FAR ? FieldConstants.RED_FAR  : FieldConstants.RED_NEAR;
         else     return hive == Hive.FAR ? FieldConstants.BLUE_FAR : FieldConstants.BLUE_NEAR;
     }
 
@@ -285,7 +303,6 @@ public abstract class MainTeleOp extends OpMode {
         robot.driveTrain.setHoldWhenIdle(!odometryBackup);
 
         if (odometryBackup) {
-            robot.driveTrain.unlockHeading();
             gamepad1.rumble(1000);        // one long buzz: backup ON
         } else {
             gamepad1.rumbleBlips(3);      // three blips: back to normal
@@ -293,9 +310,11 @@ public abstract class MainTeleOp extends OpMode {
     }
 
     /**
-     * Relocalize at ANY corner. The robot is backed into a corner, flush against both walls.
-     * Odometry is never off by more than a few inches, so the corner nearest the current estimate
-     * is the one we're in, and the nearest multiple of 90 degrees is the real heading.
+     * Relocalize at ANY corner. The robot is pushed square into a corner, flat against both walls.
+     * The corner nearest the current estimate is the one we're in, and the multiple of 90 degrees
+     * nearest the current heading is the real heading. So the estimate must already be roughly
+     * right: within a quarter of the field, and the heading within 45 degrees. If "Facing" on
+     * telemetry is wrong, press Options first (robot facing away from the drivers).
      */
     private Pose nearestCornerPose() {
         double field = RobotConstants.FIELD_WIDTH_IN;
@@ -321,8 +340,9 @@ public abstract class MainTeleOp extends OpMode {
         if (odometryBackup) {
             telemetry.addLine("!! ODOMETRY BACKUP: robot-centric, aim by hand !!");
         }
-        telemetry.addData("Pose", "x=%.1f  y=%.1f  h=%.1f°",
-                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+        if (!lastRelocalize.isEmpty()) {
+            telemetry.addData("Last relocalize", lastRelocalize);
+        }
         telemetry.addData("Target hive", "%s  dist %.0f in  %s",
                 hive,
                 AutoAim.distanceToGoal(pose, hivePose()),

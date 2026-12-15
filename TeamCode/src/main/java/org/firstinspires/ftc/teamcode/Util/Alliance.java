@@ -14,7 +14,8 @@ import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
  *   MIRROR: the other side is a left/right mirror image across x = W / 2 = 70.75:
  *           (x, y, heading) -> (W - x, y, 180 deg - heading)
  *
- * CHECK which one BIOBUZZ is against the official field drawing in the game manual.
+ * BIOBUZZ is ROTATE (checked against the field drawing: the red and blue boxes and corners
+ * match when the field is turned 180 degrees).
  */
 public enum Alliance {
     BLUE,
@@ -25,10 +26,6 @@ public enum Alliance {
 
     public boolean isRed() {
         return this == RED;
-    }
-
-    public Alliance other() {
-        return isRed() ? BLUE : RED;
     }
 
     /** The same spot on the other alliance's side. Flipping twice gets you back where you started. */
@@ -47,24 +44,6 @@ public enum Alliance {
      */
     public Pose fromPlan(Alliance writtenFor, Pose planned) {
         return this == writtenFor ? planned : flip(planned);
-    }
-
-    /** A BLUE-side pose, converted to this alliance. (DriveConstants positions are written for blue.) */
-    public Pose pose(double blueX, double blueY, double blueHeading) {
-        return fromPlan(BLUE, new Pose(blueX, blueY, blueHeading));
-    }
-
-    public double x(double blueX) {
-        return pose(blueX, 0, 0).x();
-    }
-
-    public double y(double blueY) {
-        return pose(0, blueY, 0).y();
-    }
-
-    /** Heading in radians. */
-    public double heading(double blueHeading) {
-        return pose(0, 0, blueHeading).heading();
     }
 
     /** Heading (radians) the robot has when pointing straight away from this alliance's drivers. */

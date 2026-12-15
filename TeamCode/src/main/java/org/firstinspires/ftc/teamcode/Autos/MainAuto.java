@@ -26,6 +26,9 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  *   5. drive to shooting spot #2     11. park
  *   6. shoot
  *
+ * SHORT VERSION (BlueShortAuto / RedShortAuto): after the 2nd shot (step 6), go straight to park.
+ * Steps 7-10 are skipped. Same paths, same constants; only the choice after step 6 differs.
+ *
  * Structure: a STATE MACHINE. Each Step is something we WAIT for. Every loop, the current
  * step's case asks "is my wait over?". If yes, it starts the next actions and calls goTo().
  * Mechanisms keep running in the background because robot.update() runs them every loop,
@@ -44,6 +47,11 @@ public abstract class MainAuto extends OpMode {
     }
 
     protected abstract Alliance alliance();
+
+    /** Short auto: park right after the 2nd shot instead of collecting a 3rd load. Short versions return true. */
+    protected boolean parkAfterSecondShot() {
+        return false;
+    }
 
     private Robot robot;
     private Step step;
@@ -155,8 +163,12 @@ public abstract class MainAuto extends OpMode {
             case SHOOT_2_FEED:
                 if (feedDone()) {
                     stopShooting();
-                    robot.intake.setState(Intake.State.IN);      // 7. intake WHILE driving
-                    driveTo(toCollect2, Step.DRIVE_TO_COLLECT_2);
+                    if (parkAfterSecondShot()) {
+                        driveTo(toPark, Step.DRIVE_TO_PARK);         // short auto: 11. park now
+                    } else {
+                        robot.intake.setState(Intake.State.IN);      // 7. intake WHILE driving
+                        driveTo(toCollect2, Step.DRIVE_TO_COLLECT_2);
+                    }
                 }
                 break;
 
@@ -222,8 +234,9 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void stop() {
         if (robot == null) return;
-        // Hand the final position to TeleOp, but only if Pedro was actually tracking it.
-        if (robot.driveTrain.isConnected()) {
+        // Hand the final position to TeleOp, but only if the auto actually ran (step is set by
+        // start()) and Pedro was tracking it. INIT then STOP without running saves nothing.
+        if (step != null && robot.driveTrain.isConnected()) {
             Pose p = robot.driveTrain.getPose();
             PoseStorage.save(p.x(), p.y(), p.heading(), robot.turret.getAngleRad(), alliance());
         }

@@ -34,5 +34,5 @@ public final class HardwareNames {
      * (the OTOS does the tracking, so drive encoders are free). Not the flywheel: it needs its own.
      * While this name isn't in the configuration, auto-aim is off and the dpad still works.
      */
-    public static final String TURRET_ENCODER = "turretEncoder";
+    public static final String TURRET_ENCODER = "intakeFrontBack";
 }

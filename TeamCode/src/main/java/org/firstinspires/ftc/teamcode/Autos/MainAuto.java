@@ -9,11 +9,17 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Constants.AutoConstants;
+import org.firstinspires.ftc.teamcode.Constants.FieldConstants;
+import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
+import org.firstinspires.ftc.teamcode.Constants.ShooterConstants;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Subsystems.DyeRotor;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
+import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
+import org.firstinspires.ftc.teamcode.Util.AutoAim;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
+import org.firstinspires.ftc.teamcode.Util.ShotTable;
 
 /**
  * Autonomous, written once. BlueAuto / RedAuto only choose the alliance.
@@ -33,6 +39,12 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  * step's case asks "is my wait over?". If yes, it starts the next actions and calls goTo().
  * Mechanisms keep running in the background because robot.update() runs them every loop,
  * so the flywheel spins up WHILE the robot drives, and the intake runs WHILE it drives.
+ *
+ * SHOOTING, like TeleOp:
+ *   - the turret aims at the hive the whole time (the hive on the robot's half of the field);
+ *   - the flywheel speed comes from the shot table, using the distance to that hive;
+ *   - it fires when the flywheel is at speed AND the turret is on target, or after
+ *     SPIN_UP_TIMEOUT_SECONDS (fire anyway, so nothing can freeze the auto).
  */
 public abstract class MainAuto extends OpMode {
 
@@ -56,6 +68,7 @@ public abstract class MainAuto extends OpMode {
     private Robot robot;
     private Step step;
     private final ElapsedTime stepTimer = new ElapsedTime();
+    private boolean shotTableBroken = false;   // true once the shot table failed; shown on telemetry
 
     // Built once in init(), converted for this alliance.
     private Pose start, collect1, shoot2, collect2Control, collect2, park;
@@ -104,7 +117,7 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void start() {
         // 2. We shoot from the start spot, so the first thing is spinning up.
-        robot.flywheel.setTarget(AutoConstants.SHOOT_1_TPS);
+        robot.flywheel.setTarget(shotTps(start, AutoConstants.SHOOT_1_TPS));
         goTo(Step.SHOOT_1_SPIN_UP);
     }
 
@@ -117,7 +130,8 @@ public abstract class MainAuto extends OpMode {
 
             // ---------- 2. shoot (from the start spot) ----------
             case SHOOT_1_SPIN_UP:
-                if (flywheelReady()) {
+                updateShotSpeed(AutoConstants.SHOOT_1_TPS);
+                if (readyToShoot()) {
                     startFeeding();
                     goTo(Step.SHOOT_1_FEED);
                 }
@@ -141,7 +155,7 @@ public abstract class MainAuto extends OpMode {
             case COLLECT_1_WAIT:
                 if (stepTimer.seconds() > AutoConstants.COLLECT_WAIT_SECONDS) {
                     robot.intake.setState(Intake.State.OFF);
-                    robot.flywheel.setTarget(AutoConstants.SHOOT_2_TPS);   // spin up WHILE driving
+                    robot.flywheel.setTarget(shotTps(shoot2, AutoConstants.SHOOT_2_TPS));   // spin up WHILE driving
                     driveTo(toShoot2, Step.DRIVE_TO_SHOOT_2);    // 5.
                 }
                 break;
@@ -154,7 +168,8 @@ public abstract class MainAuto extends OpMode {
                 break;
 
             case SHOOT_2_SPIN_UP:
-                if (flywheelReady()) {
+                updateShotSpeed(AutoConstants.SHOOT_2_TPS);
+                if (readyToShoot()) {
                     startFeeding();
                     goTo(Step.SHOOT_2_FEED);
                 }
@@ -182,7 +197,7 @@ public abstract class MainAuto extends OpMode {
             case COLLECT_2_WAIT:
                 if (stepTimer.seconds() > AutoConstants.COLLECT_WAIT_SECONDS) {
                     robot.intake.setState(Intake.State.OFF);
-                    robot.flywheel.setTarget(AutoConstants.SHOOT_2_TPS);   // spin up WHILE driving
+                    robot.flywheel.setTarget(shotTps(shoot2, AutoConstants.SHOOT_2_TPS));   // spin up WHILE driving
                     driveTo(backToShoot2, Step.DRIVE_TO_SHOOT_3); // 9.
                 }
                 break;
@@ -195,7 +210,8 @@ public abstract class MainAuto extends OpMode {
                 break;
 
             case SHOOT_3_SPIN_UP:
-                if (flywheelReady()) {
+                updateShotSpeed(AutoConstants.SHOOT_2_TPS);
+                if (readyToShoot()) {
                     startFeeding();
                     goTo(Step.SHOOT_3_FEED);
                 }
@@ -220,10 +236,22 @@ public abstract class MainAuto extends OpMode {
                 break;   // Pedro holds the robot at the park spot
         }
 
+        // The turret aims the whole time, so it's already on target when the robot arrives.
+        aimTurret();
+
         // One call: bulk read -> Pedro + every subsystem -> hardware writes.
         robot.update();
 
         telemetry.addData("Step", "%s  (%.1f s)", step, stepTimer.seconds());
+        Pose pose = robot.driveTrain.getPose();
+        Pose hive = hiveFor(pose);
+        telemetry.addData("Shot", "%s hive, %.0f in, flywheel %.0f tps%s",
+                hive == FieldConstants.RED_NEAR || hive == FieldConstants.BLUE_NEAR ? "NEAR" : "FAR",
+                AutoAim.distanceToGoal(pose, hive), robot.flywheel.getTarget(),
+                shotTableBroken ? "  (SHOT TABLE BROKEN: lists differ in length, using fixed speed)" : "");
+        telemetry.addData("Aim", aiming()
+                ? String.format("error %.1f deg", Math.toDegrees(robot.turret.getAimErrorRad()))
+                : "off (no turret encoder, no OTOS, or AIM_TURRET is false)");
         robot.addTelemetry(telemetry);
         telemetry.update();
     }
@@ -267,10 +295,66 @@ public abstract class MainAuto extends OpMode {
                 || stepTimer.seconds() > AutoConstants.PATH_TIMEOUT_SECONDS;
     }
 
-    /** Ready to shoot: flywheel at speed, or it's taken too long (shoot anyway). */
-    private boolean flywheelReady() {
-        return robot.flywheel.atSpeed()
+    /**
+     * Ready to shoot: flywheel at speed AND turret on the hive (if it's aiming),
+     * or it's taken too long (shoot anyway).
+     */
+    private boolean readyToShoot() {
+        boolean aimed = !aiming()
+                || Math.abs(robot.turret.getAimErrorRad()) < Math.toRadians(AutoConstants.AIM_READY_DEG);
+        return (robot.flywheel.atSpeed() && aimed)
                 || stepTimer.seconds() > AutoConstants.SPIN_UP_TIMEOUT_SECONDS;
+    }
+
+    // ------------------------------ Aiming ------------------------------
+
+    /** Aiming needs the setting on, a turret encoder, and Pedro tracking the robot. */
+    private boolean aiming() {
+        return AutoConstants.AIM_TURRET && robot.turret.hasEncoder() && robot.driveTrain.isConnected();
+    }
+
+    /** Point the turret at the hive, every loop. Headings don't change in this auto, so turn rate = 0. */
+    private void aimTurret() {
+        if (!aiming()) {
+            robot.turret.setState(Turret.State.OFF);
+            return;
+        }
+        Pose pose = robot.driveTrain.getPose();
+        robot.turret.setAimTarget(AutoAim.turretTarget(pose, hiveFor(pose)), 0);
+        robot.turret.setState(Turret.State.AIM);
+    }
+
+    /**
+     * The hive to shoot at from here: the one on the robot's half of the field. At the shooting
+     * spots this is the same hive TeleOp picks from its NEAR / FAR zones.
+     */
+    private Pose hiveFor(Pose robotPose) {
+        boolean far = robotPose.y() > RobotConstants.FIELD_WIDTH_IN / 2;
+        if (alliance().isRed()) return far ? FieldConstants.RED_FAR : FieldConstants.RED_NEAR;
+        return far ? FieldConstants.BLUE_FAR : FieldConstants.BLUE_NEAR;
+    }
+
+    // ------------------------------ Flywheel speed ------------------------------
+
+    /**
+     * Flywheel speed for a shot from this spot: the shot table, like TeleOp.
+     * The fixed speed is used if the table is turned off, or broken (so a typo can't crash the auto).
+     */
+    private double shotTps(Pose from, double fixedTps) {
+        if (!ShooterConstants.USE_SHOT_TABLE || shotTableBroken) return fixedTps;
+        try {
+            return ShotTable.flywheelTps(AutoAim.distanceToGoal(from, hiveFor(from)));
+        } catch (RuntimeException e) {
+            shotTableBroken = true;
+            return fixedTps;
+        }
+    }
+
+    /** While waiting to fire, fine-tune the speed for where the robot actually stopped. */
+    private void updateShotSpeed(double fixedTps) {
+        if (robot.driveTrain.isConnected()) {
+            robot.flywheel.setTarget(shotTps(robot.driveTrain.getPose(), fixedTps));
+        }
     }
 
     private boolean feedDone() {

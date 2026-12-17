@@ -60,9 +60,23 @@ public class AutoConstants {
 
     // ------------------------------------------------------------------ timings
 
-    /** Flywheel speeds, in ticks per second. The two spots are different distances from the goal. */
+    /**
+     * Flywheel speeds, in ticks per second. Normally the auto takes the speed from the shot table
+     * (ShooterConstants.SHOT_DISTANCES_IN / SHOT_TPS), like TeleOp. These fixed speeds are used
+     * only when USE_SHOT_TABLE is false, or if the table is broken (lists of different lengths).
+     */
     public static double SHOOT_1_TPS = 1400;   // from the start spot
     public static double SHOOT_2_TPS = 1400;   // from shooting spot #2
+
+    /**
+     * Aim the turret at the hive for the whole auto, like TeleOp's auto-aim: the hive on the
+     * robot's half of the field (start spot -> near hive, shooting spot #2 -> far hive, for red).
+     * Needs the turret encoder and the OTOS; without either, the turret stays off.
+     */
+    public static boolean AIM_TURRET = true;
+
+    /** Fire only when the turret is within this many degrees of the hive (and the flywheel is at speed). */
+    public static double AIM_READY_DEG = 2.0;
 
     /** How long to keep feeding once firing starts (long enough to empty the robot). */
     public static double FEED_SECONDS = 1.5;
@@ -72,8 +86,8 @@ public class AutoConstants {
 
     /**
      * Safety limits: if a step takes longer than this, move on anyway.
-     * Without these, a flywheel that never reaches speed (or a path that never finishes)
-     * would freeze the whole auto in one step.
+     * Without these, a flywheel that never reaches speed, a turret that never settles on the
+     * hive, or a path that never finishes would freeze the whole auto in one step.
      */
     public static double SPIN_UP_TIMEOUT_SECONDS = 2.0;
     public static double PATH_TIMEOUT_SECONDS = 5.0;

@@ -12,12 +12,12 @@ public class ShooterConstants {
     // Every DECODE top team with a flywheel used feedforward + a little P,
     // scaled by (nominal voltage / current voltage).
     /** Power needed just to overcome friction. */
-    public static double kS = 0.0;
+    public static double kS = 0.11;
     /** Power per (encoder tick / second) of target speed. Tune this FIRST. */
-    public static double kV = 0.0004;
+    public static double kV = 0.000368;
     /** Extra power per tick/s of error. Tune after kV. */
     public static double kP = 0.0005;
-    public static boolean REVERSED = false;
+    public static boolean REVERSED = true;
 
     /** "Close enough" window, in ticks per second, before we allow a shot. */
     public static double AT_SPEED_TOLERANCE_TPS = 40;
@@ -28,10 +28,10 @@ public class ShooterConstants {
 
     // Distance to hive (in) -> flywheel speed (tps). Sorted by distance, same length.
     // PLACEHOLDERS: replace with measured values.
-    public static double[] SHOT_DISTANCES_IN = { 24,   40,   56,   72,   88,   100 };
-    public static double[] SHOT_TPS          = { 1200, 1350, 1500, 1650, 1800, 1900 };
+    public static double[] SHOT_DISTANCES_IN = { 24,   40,   50,  56 };
+    public static double[] SHOT_TPS          = { 1200, 1350, 1500, 1650, };
 
     public static boolean USE_SHOT_TABLE = true;   // false = always use DEFAULT_TARGET_TPS
-    public static boolean TUNING_MODE = false;     // true = gamepad2 dpad sets speed by hand (for measuring)
+    public static boolean TUNING_MODE = true;     // true = gamepad2 dpad sets speed by hand (for measuring)
     public static double TUNING_STEP_TPS = 25;
 }

@@ -12,8 +12,8 @@ public class DriveConstants {
 
     /**
      * Limits how fast forward/sideways power can change, in "full stick per second".
-     * 0 = off (instant). Try 5 (full speed in 0.2 s) if the robot rocks when it starts and stops:
-     * rocking moves the OTOS up and down, and it then misreads distances while driving fast.
+     * 0 = off (instant). 5 = full speed in 0.2 s, and stops/reversals are delayed just as much.
+     * Tried 5 on Dec 15: TeleOp felt sluggish, so it's OFF. Keep it 0 unless the robot visibly rocks.
      */
     public static double STICK_RAMP_PER_SEC = 0;
 

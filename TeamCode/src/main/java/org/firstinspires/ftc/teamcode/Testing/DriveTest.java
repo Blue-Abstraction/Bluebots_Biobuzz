@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.CorrectedOTOSLocalizer;
 
 /**
  * Plain driving with no time limit, BEFORE Pedro is fully tuned (no Foresight, no TUNED = true).
@@ -102,6 +103,12 @@ public class DriveTest extends OpMode {
                     Math.toDegrees(Math.IEEEremainder(p.heading() - forwardHeading, 2 * Math.PI)));
             telemetry.addData("x / y (in)", "%.1f / %.1f", p.x(), p.y());
             telemetry.addData("heading (deg)", "%.1f", Math.toDegrees(p.heading()));
+        }
+        if (otos instanceof CorrectedOTOSLocalizer) {
+            CorrectedOTOSLocalizer c = (CorrectedOTOSLocalizer) otos;
+            telemetry.addData("Heading drift", "%s, rate %.3f deg/s, removed %.1f deg",
+                    c.isStill() ? "STILL (ignoring drift)" : "moving",
+                    c.driftRateDegPerSec(), c.totalDriftRemovedDeg());
         }
         telemetry.addData("Drive", drivetrain != null ? "ready" : "NOT CONNECTED");
         telemetry.update();

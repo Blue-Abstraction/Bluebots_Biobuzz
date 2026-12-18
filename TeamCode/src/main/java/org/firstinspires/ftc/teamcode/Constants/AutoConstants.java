@@ -66,8 +66,8 @@ public class AutoConstants {
      * when USE_SHOT_TABLE is false, or if the table is broken (a row's distance and speed lists
      * differ in length, or nothing is recorded).
      */
-    public static double SHOOT_1_TPS = 1400;   // from the start spot
-    public static double SHOOT_2_TPS = 1400;   // from shooting spot #2
+    public static double SHOOT_1_TPS = 1450;   // from the start spot
+    public static double SHOOT_2_TPS = 1450;   // from shooting spot #2
 
     /**
      * Aim the turret at the hive for the whole auto, like TeleOp's auto-aim: the hive on the

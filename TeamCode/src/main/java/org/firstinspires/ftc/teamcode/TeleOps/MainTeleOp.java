@@ -70,6 +70,7 @@ public abstract class MainTeleOp extends OpMode {
 
     private double flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
     private double tuningTps = ShooterConstants.DEFAULT_TARGET_TPS;
+    private boolean shotTableBroken = false;   // a row with the wrong number of speeds; shown on telemetry
 
     private boolean odometryBackup = false;
     private String lastRelocalize = "";
@@ -158,14 +159,12 @@ public abstract class MainTeleOp extends OpMode {
         boolean stop = gamepad1.bWasPressed();
         if (stop) flywheelOn = false;
 
-        double distance = AutoAim.distanceToGoal(pose, hivePose());
-
         if (ShooterConstants.TUNING_MODE) {
             if (gamepad2.dpadUpWasPressed())   tuningTps += ShooterConstants.TUNING_STEP_TPS;
             if (gamepad2.dpadDownWasPressed()) tuningTps -= ShooterConstants.TUNING_STEP_TPS;
             flywheelTargetTps = tuningTps;
         } else if (ShooterConstants.USE_SHOT_TABLE && !odometryBackup) {
-            flywheelTargetTps = ShotTable.flywheelTps(distance);
+            flywheelTargetTps = shotTableTps(pose);
         } else {
             flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
         }
@@ -278,6 +277,22 @@ public abstract class MainTeleOp extends OpMode {
         else     return hive == Hive.FAR ? FieldConstants.BLUE_FAR : FieldConstants.BLUE_NEAR;
     }
 
+    /**
+     * Flywheel speed from the shot table (distance AND angle to the hive's opening).
+     * If the table has a typo (a row with the wrong number of speeds), the default speed is used
+     * and telemetry says so, instead of TeleOp stopping with an error.
+     */
+    private double shotTableTps(Pose pose) {
+        try {
+            double tps = ShotTable.flywheelTps(pose, hivePose());
+            shotTableBroken = false;
+            return tps;
+        } catch (RuntimeException e) {
+            shotTableBroken = true;
+            return ShooterConstants.DEFAULT_TARGET_TPS;
+        }
+    }
+
     /** Robot angular velocity from how much the heading changed since last loop. */
     private void updateOmega() {
         long now = System.nanoTime();
@@ -351,8 +366,19 @@ public abstract class MainTeleOp extends OpMode {
                 ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...") + String.format(" (%.0f tps)", flywheelTargetTps)
                 : "off");
         if (ShooterConstants.TUNING_MODE) {
-            telemetry.addData("TUNING", "dist %.1f in  ->  %.0f tps   (gp2 dpad up/down)",
-                    AutoAim.distanceToGoal(pose, hivePose()), tuningTps);
+            telemetry.addData("TUNING", "dist %.1f in, angle %.0f deg  ->  %.0f tps   (gp2 dpad up/down)",
+                    AutoAim.distanceToGoal(pose, hivePose()),
+                    AutoAim.angleOffOpeningDeg(pose, hivePose()), tuningTps);
+            String predicted;
+            try {
+                predicted = String.format("%.0f tps", ShotTable.flywheelTps(pose, hivePose()));
+            } catch (RuntimeException e) {
+                predicted = "no table yet (or a typo in it)";
+            }
+            telemetry.addData("Table predicts here", predicted);
+        }
+        if (shotTableBroken) {
+            telemetry.addLine("!! SHOT TABLE BROKEN: a row's distance and speed lists differ in length. Using DEFAULT_TARGET_TPS !!");
         }
         telemetry.addData("Intake", gamepad1.left_bumper ? "OUT (LB held)" : intakeMode.toString());
 

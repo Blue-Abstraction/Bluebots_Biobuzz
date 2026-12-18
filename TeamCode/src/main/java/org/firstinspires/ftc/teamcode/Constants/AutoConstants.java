@@ -62,8 +62,9 @@ public class AutoConstants {
 
     /**
      * Flywheel speeds, in ticks per second. Normally the auto takes the speed from the shot table
-     * (ShooterConstants.SHOT_DISTANCES_IN / SHOT_TPS), like TeleOp. These fixed speeds are used
-     * only when USE_SHOT_TABLE is false, or if the table is broken (lists of different lengths).
+     * (ShooterConstants.SHOTS_..._DEG_IN / _TPS), like TeleOp. These fixed speeds are used only
+     * when USE_SHOT_TABLE is false, or if the table is broken (a row's distance and speed lists
+     * differ in length, or nothing is recorded).
      */
     public static double SHOOT_1_TPS = 1400;   // from the start spot
     public static double SHOOT_2_TPS = 1400;   // from shooting spot #2

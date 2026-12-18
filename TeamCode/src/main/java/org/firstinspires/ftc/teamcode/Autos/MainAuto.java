@@ -245,10 +245,11 @@ public abstract class MainAuto extends OpMode {
         telemetry.addData("Step", "%s  (%.1f s)", step, stepTimer.seconds());
         Pose pose = robot.driveTrain.getPose();
         Pose hive = hiveFor(pose);
-        telemetry.addData("Shot", "%s hive, %.0f in, flywheel %.0f tps%s",
+        telemetry.addData("Shot", "%s hive, %.0f in, %.0f deg off straight-on, flywheel %.0f tps%s",
                 hive == FieldConstants.RED_NEAR || hive == FieldConstants.BLUE_NEAR ? "NEAR" : "FAR",
-                AutoAim.distanceToGoal(pose, hive), robot.flywheel.getTarget(),
-                shotTableBroken ? "  (SHOT TABLE BROKEN: lists differ in length, using fixed speed)" : "");
+                AutoAim.distanceToGoal(pose, hive), AutoAim.angleOffOpeningDeg(pose, hive),
+                robot.flywheel.getTarget(),
+                shotTableBroken ? "  (SHOT TABLE BROKEN: a row's distance and speed lists differ; using fixed speed)" : "");
         telemetry.addData("Aim", aiming()
                 ? String.format("error %.1f deg", Math.toDegrees(robot.turret.getAimErrorRad()))
                 : "off (no turret encoder, no OTOS, or AIM_TURRET is false)");
@@ -343,7 +344,7 @@ public abstract class MainAuto extends OpMode {
     private double shotTps(Pose from, double fixedTps) {
         if (!ShooterConstants.USE_SHOT_TABLE || shotTableBroken) return fixedTps;
         try {
-            return ShotTable.flywheelTps(AutoAim.distanceToGoal(from, hiveFor(from)));
+            return ShotTable.flywheelTps(from, hiveFor(from));
         } catch (RuntimeException e) {
             shotTableBroken = true;
             return fixedTps;

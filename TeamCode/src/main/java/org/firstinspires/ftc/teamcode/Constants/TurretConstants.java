@@ -15,7 +15,7 @@ public class TurretConstants {
     public static boolean ENCODER_REVERSED = false;
 
     // Auto-aim
-    public static double AIM_KP = 1.0;
+    public static double AIM_KP = .6;
     public static double AIM_KF = 0.0;
     public static double AIM_MIN_POWER = 0.05;
     public static double AIM_MAX_POWER = 0.8;

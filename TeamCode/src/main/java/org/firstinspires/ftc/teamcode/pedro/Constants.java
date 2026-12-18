@@ -69,22 +69,25 @@ public class Constants {
     //   3. Offset        (turn 180 degrees around the robot's center)
     //   4. Check         (spin in place: drift should stay under ~0.5 in)
 
-    /** From 48 in wall-stop pushes. The OTOS only accepts 0.872 to 1.127. */
-    public static double OTOS_LINEAR_SCALAR = 1.058;
+    // Measured Dec 17, after the OTOS was remounted. If it's ever remounted again, redo all four steps.
 
-    /** From 10 careful full turns. */
+    /** From five slow 70 in drives (driven, not pushed). The OTOS only accepts 0.872 to 1.127. */
+    public static double OTOS_LINEAR_SCALAR = 1.017;
+
+    /** From 10 careful full turns (Dec 13-14, before the remount). */
     public static double OTOS_ANGULAR_SCALAR = 0.990;
 
-    /** Turns the OTOS readings so the robot's forward is +x. Step 1. */
-    public static double OTOS_MOUNT_ANGLE_DEG = 45;
+    /** Turns the OTOS readings so the robot's forward is +x. Step 1. Mounted at about 45; measured 46.5. */
+    public static double OTOS_MOUNT_ANGLE_DEG = 46.5;
 
     /**
      * Where the OTOS is, measured from the robot's center, in inches. Step 3.
      *   X = forward (+) / back (-),   Y = left (+) / right (-).
      * 0, 0 = "not measured yet": positions are then off while the robot turns.
+     * Average of five slow 180-degree turns.
      */
-    public static double OTOS_OFFSET_X_IN = -6.59;   // 7.2 in behind the center
-    public static double OTOS_OFFSET_Y_IN = 7.22;    // 7.1 in left of the center
+    public static double OTOS_OFFSET_X_IN = -6.77;   // 6.8 in behind the center
+    public static double OTOS_OFFSET_Y_IN = 6.93;    // 6.9 in left of the center
 
     /** The OTOS localizer every OpMode uses (TeleOp, autos, Drive Test, Foresight tuner, Tests). */
     /**
@@ -133,12 +136,14 @@ public class Constants {
         return (target, error) -> Math.abs(error) > deadzoneIn ? push * Math.signum(error) : 0;
     }
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
-        // ---------- from the Foresight tuner (re-run it if the robot's weight changes a lot) ----------
+        // ---------- from the Foresight tuner, Dec 17 (re-run it if the robot's weight changes a lot) ----------
+        // Not used from the tuner's output: headingFeedback (it gave 2.786; we use HEADING_P, 0.925,
+        // because the tuner's value made the robot twist back and forth on the Line test).
         // Translational correction: "primary" for errors of 2.5 in or more, "secondary" for smaller ones.
-        Controller primaryTranslationalForward = Controller.proportional(0.4750940803867979);
-        Controller secondaryTranslationalForward = Controller.proportional(0.17553456795529138);
-        Controller primaryTranslationalLateral = Controller.proportional(0.48621896539122883);
-        Controller secondaryTranslationalLateral = Controller.proportional(0.1796449157020265);
+        Controller primaryTranslationalForward = Controller.proportional(0.34945416226502973);
+        Controller secondaryTranslationalForward = Controller.proportional(0.12911397536973995);
+        Controller primaryTranslationalLateral = Controller.proportional(0.38685378047772095);
+        Controller secondaryTranslationalLateral = Controller.proportional(0.14293213496312565);
 
         // Small errors get the static push added, so they still overcome friction
         // (but not inside the dead zone, where it made the robot shiver while holding).
@@ -151,17 +156,17 @@ public class Constants {
                                 staticPushOutsideDeadzone(TRANSLATIONAL_STATIC_PUSH, STATIC_PUSH_DEADZONE_IN)))
                 .put(2.5, primaryTranslationalLateral));
 
-        c.coast.set(Controller.proportionalFeedforward(0.019210638475875643));
-        c.brake.set(Controller.proportionalFeedforward(0.016329042704494295));
+        c.coast.set(Controller.proportionalFeedforward(0.019394664858319335));
+        c.brake.set(Controller.proportionalFeedforward(0.016485465129571435));
 
-        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.6416263311433827, -0.22305130337262596));
-        c.linearBrakeCoefficients.set(Matrix.diag(0.05903822412895141, 0.04389897265259986));
-        c.quadraticBrakeCoefficients.set(Matrix.diag(0.0011648748583120473, 0.001538041625179323));
+        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.705047456974061, -0.2462209069618802));
+        c.linearBrakeCoefficients.set(Matrix.diag(0.06081894184615988, 0.029018344195638212));
+        c.quadraticBrakeCoefficients.set(Matrix.diag(0.0012758879716579326, 0.0019080122638701167));
 
-        c.maxAchievableForwardVelocity.set(62.111452410609715);
-        c.maxAchievableStrafeVelocity.set(63.89302193700818);
-        c.naturalForwardDeceleration.set(75.54937446170672);
-        c.naturalStrafeDeceleration.set(77.22745185022825);
+        c.maxAchievableForwardVelocity.set(65.98662261145537);
+        c.maxAchievableStrafeVelocity.set(67.63641507435815);
+        c.naturalForwardDeceleration.set(65.63411031504236);
+        c.naturalStrafeDeceleration.set(70.32314099574718);
 
         // ---------- hand-adjusted (the settings above) ----------
         c.headingFeedback.set(Controller.proportional(HEADING_P));

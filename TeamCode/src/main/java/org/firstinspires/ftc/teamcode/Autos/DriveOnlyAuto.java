@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.Autos;
 
-import static com.pedropathing.api.Paths.line;
-
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -16,10 +14,8 @@ import org.firstinspires.ftc.teamcode.Util.PoseStorage;
  * Drive-only auto: leaves the start and parks. No intake, no shooting, no waiting.
  * BlueDriveOnlyAuto / RedDriveOnlyAuto only choose the alliance.
  *
- * It drives the same route as the short auto, using the same AutoConstants positions:
- *   START -> COLLECT_1 (corner) -> SHOOT_2 -> PARK
- * The route goes through the planned spots instead of straight to park, because those paths
- * were drawn to stay clear of the field elements; a straight line hasn't been checked.
+ * It drives exactly the same route as the main auto (AutoRoute):
+ *   START -> corner (COLLECT_1) -> under the hives -> SHOOT_2 -> PARK
  *
  * Uses:
  *   - a backup auto when the mechanisms aren't working;
@@ -32,7 +28,7 @@ public abstract class DriveOnlyAuto extends OpMode {
 
     protected abstract Alliance alliance();
 
-    private static final String[] LEG_NAMES = {"to the corner (COLLECT_1)", "to shooting spot #2", "to park"};
+    private static final String[] LEG_NAMES = {"to the corner (COLLECT_1)", "under the hives to shooting spot #2", "to park"};
 
     private Robot robot;
     private Pose start;
@@ -47,16 +43,9 @@ public abstract class DriveOnlyAuto extends OpMode {
     public void init() {
         robot = new Robot(hardwareMap, alliance());
 
-        start = plan(AutoConstants.START_X, AutoConstants.START_Y, AutoConstants.START_HEADING_DEG);
-        Pose collect1 = plan(AutoConstants.COLLECT_1_X, AutoConstants.COLLECT_1_Y, AutoConstants.COLLECT_1_HEADING_DEG);
-        Pose shoot2 = plan(AutoConstants.SHOOT_2_X, AutoConstants.SHOOT_2_Y, AutoConstants.SHOOT_2_HEADING_DEG);
-        Pose park = plan(AutoConstants.PARK_X, AutoConstants.PARK_Y, AutoConstants.PARK_HEADING_DEG);
-
-        route = new Path[]{
-                line(start, collect1).linear(start, collect1),
-                line(collect1, shoot2).linear(collect1, shoot2),
-                line(shoot2, park).linear(shoot2, park),
-        };
+        AutoRoute r = new AutoRoute(alliance());   // the same route as the main auto
+        start = r.start;
+        route = new Path[]{r.toCollect1, r.underHivesToShoot2, r.toPark};
 
         robot.driveTrain.setPose(start);
     }
@@ -117,10 +106,5 @@ public abstract class DriveOnlyAuto extends OpMode {
         legTimer.reset();
         if (i < route.length) robot.driveTrain.followPath(route[i]);
         // After the last leg, Pedro keeps holding the park spot.
-    }
-
-    /** A position from the paper plan, converted to this alliance's side. */
-    private Pose plan(double x, double y, double headingDeg) {
-        return alliance().fromPlan(AutoConstants.PLAN_ALLIANCE, new Pose(x, y, Math.toRadians(headingDeg)));
     }
 }

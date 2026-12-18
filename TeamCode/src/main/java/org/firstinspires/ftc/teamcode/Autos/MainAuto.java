@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.Autos;
 
-import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
-
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -24,16 +21,15 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
 /**
  * Autonomous, written once. BlueAuto / RedAuto only choose the alliance.
  *
- * THE PLAN (numbers match the paper plan):
- *   1. start                          7. curve to collect #2, intaking
- *   2. shoot                          8. wait 2 s
- *   3. drive to collect #1, intaking  9. drive back to shooting spot #2
- *   4. wait 2 s                      10. shoot
- *   5. drive to shooting spot #2     11. park
- *   6. shoot
- *
- * SHORT VERSION (BlueShortAuto / RedShortAuto): after the 2nd shot (step 6), go straight to park.
- * Steps 7-10 are skipped. Same paths, same constants; only the choice after step 6 differs.
+ * THE PLAN (Dec 18; numbers match AutoConstants):
+ *   1. start in front of the near hive, back on the audience wall
+ *   2. shoot the preload
+ *   3. drive along the wall to the corner, intaking
+ *   4. wait there to collect the pollen
+ *   5. drive under the hives to shooting spot #2 (against the far wall)
+ *   6. shoot, turret backwards (about 180 deg)
+ *   7. curve into the park box
+ * The route itself (spots and paths) is in AutoRoute, shared with DriveOnlyAuto.
  *
  * Structure: a STATE MACHINE. Each Step is something we WAIT for. Every loop, the current
  * step's case asks "is my wait over?". If yes, it starts the next actions and calls goTo().
@@ -41,38 +37,33 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
  * so the flywheel spins up WHILE the robot drives, and the intake runs WHILE it drives.
  *
  * SHOOTING, like TeleOp:
- *   - the turret aims at the hive the whole time (the hive on the robot's half of the field);
- *   - the flywheel speed comes from the shot table, using the distance to that hive;
+ *   - at a shooting spot, the turret aims at the hive from where the robot really is;
+ *     while driving, it holds the angle planned for the next shot (no whipping around under
+ *     the hives, and it's already about right on arrival);
+ *   - the flywheel speed comes from the shot table (distance and angle to the hive);
  *   - it fires when the flywheel is at speed AND the turret is on target, or after
  *     SPIN_UP_TIMEOUT_SECONDS (fire anyway, so nothing can freeze the auto).
  */
 public abstract class MainAuto extends OpMode {
 
     private enum Step {
-        SHOOT_1_SPIN_UP, SHOOT_1_FEED,              // 2
-        DRIVE_TO_COLLECT_1, COLLECT_1_WAIT,         // 3, 4
-        DRIVE_TO_SHOOT_2, SHOOT_2_SPIN_UP, SHOOT_2_FEED,   // 5, 6
-        DRIVE_TO_COLLECT_2, COLLECT_2_WAIT,         // 7, 8
-        DRIVE_TO_SHOOT_3, SHOOT_3_SPIN_UP, SHOOT_3_FEED,   // 9, 10
-        DRIVE_TO_PARK,                              // 11
+        SHOOT_1_SPIN_UP, SHOOT_1_FEED,                    // 2
+        DRIVE_TO_COLLECT_1, COLLECT_1_WAIT,               // 3, 4
+        DRIVE_UNDER_HIVES, SHOOT_2_SPIN_UP, SHOOT_2_FEED, // 5, 6
+        DRIVE_TO_PARK,                                    // 7
         DONE
     }
 
     protected abstract Alliance alliance();
 
-    /** Short auto: park right after the 2nd shot instead of collecting a 3rd load. Short versions return true. */
-    protected boolean parkAfterSecondShot() {
-        return false;
-    }
-
     private Robot robot;
+    private AutoRoute route;
     private Step step;
     private final ElapsedTime stepTimer = new ElapsedTime();
     private boolean shotTableBroken = false;   // true once the shot table failed; shown on telemetry
 
-    // Built once in init(), converted for this alliance.
-    private Pose start, collect1, shoot2, collect2Control, collect2, park;
-    private Path toCollect1, toShoot2, toCollect2, backToShoot2, toPark;
+    /** Where the next (or current) shot is taken from: the start spot, then shooting spot #2. */
+    private Pose nextShot;
 
     // ============================================================
     // INIT: runs once when INIT is pressed. Robot must be STILL: the OTOS calibrates.
@@ -80,33 +71,19 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance());
-
-        // Positions from AutoConstants, converted to this alliance's side.
-        start = plan(AutoConstants.START_X, AutoConstants.START_Y, AutoConstants.START_HEADING_DEG);
-        collect1 = plan(AutoConstants.COLLECT_1_X, AutoConstants.COLLECT_1_Y, AutoConstants.COLLECT_1_HEADING_DEG);
-        shoot2 = plan(AutoConstants.SHOOT_2_X, AutoConstants.SHOOT_2_Y, AutoConstants.SHOOT_2_HEADING_DEG);
-        collect2Control = plan(AutoConstants.COLLECT_2_CONTROL_X, AutoConstants.COLLECT_2_CONTROL_Y, 0);
-        collect2 = plan(AutoConstants.COLLECT_2_X, AutoConstants.COLLECT_2_Y, AutoConstants.COLLECT_2_HEADING_DEG);
-        park = plan(AutoConstants.PARK_X, AutoConstants.PARK_Y, AutoConstants.PARK_HEADING_DEG);
-
-        // Paths, built once. .linear(a, b) turns the robot smoothly from a's heading to b's
-        // during the drive (if both headings are the same, it simply keeps that heading).
-        toCollect1   = line(start, collect1).linear(start, collect1);                          // 3
-        toShoot2     = line(collect1, shoot2).linear(collect1, shoot2);                        // 5
-        toCollect2   = curve(shoot2, collect2Control, collect2).linear(shoot2, collect2);      // 7
-        backToShoot2 = line(collect2, shoot2).linear(collect2, shoot2);                        // 9
-        toPark       = line(shoot2, park).linear(shoot2, park);                                // 11
+        route = new AutoRoute(alliance());   // spots and paths, converted for this alliance
+        nextShot = route.start;
 
         // 1. Pedro must know where the robot was placed, or every path is off by that much.
-        robot.driveTrain.setPose(start);
+        robot.driveTrain.setPose(route.start);
     }
 
     @Override
     public void init_loop() {
         telemetry.addData("Alliance", "%s (plan drawn for %s)", alliance(), AutoConstants.PLAN_ALLIANCE);
         telemetry.addData("Place robot at", "(%.1f, %.1f) facing %.0f deg",
-                start.x(), start.y(), Math.toDegrees(start.heading()));
-        telemetry.addLine("Keep the robot still during INIT.");
+                route.start.x(), route.start.y(), Math.toDegrees(route.start.heading()));
+        telemetry.addLine("Turret pointing forward. Keep the robot still during INIT.");
         robot.addTelemetry(telemetry);
         telemetry.update();
     }
@@ -117,7 +94,7 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void start() {
         // 2. We shoot from the start spot, so the first thing is spinning up.
-        robot.flywheel.setTarget(shotTps(start, AutoConstants.SHOOT_1_TPS));
+        robot.flywheel.setTarget(shotTps(route.start, AutoConstants.SHOOT_1_TPS));
         goTo(Step.SHOOT_1_SPIN_UP);
     }
 
@@ -128,7 +105,7 @@ public abstract class MainAuto extends OpMode {
     public void loop() {
         switch (step) {
 
-            // ---------- 2. shoot (from the start spot) ----------
+            // ---------- 2. shoot the preload (from the start spot) ----------
             case SHOOT_1_SPIN_UP:
                 updateShotSpeed(AutoConstants.SHOOT_1_TPS);
                 if (readyToShoot()) {
@@ -140,12 +117,13 @@ public abstract class MainAuto extends OpMode {
             case SHOOT_1_FEED:
                 if (feedDone()) {
                     stopShooting();
+                    nextShot = route.shoot2;                     // turret turns to the next shot's angle
                     robot.intake.setState(Intake.State.IN);      // 3. intake WHILE driving
-                    driveTo(toCollect1, Step.DRIVE_TO_COLLECT_1);
+                    driveTo(route.toCollect1, Step.DRIVE_TO_COLLECT_1);
                 }
                 break;
 
-            // ---------- 3-4. collect #1 ----------
+            // ---------- 3-4. collect in the corner ----------
             case DRIVE_TO_COLLECT_1:
                 if (pathDone()) {
                     goTo(Step.COLLECT_1_WAIT);                   // intake keeps running
@@ -155,13 +133,13 @@ public abstract class MainAuto extends OpMode {
             case COLLECT_1_WAIT:
                 if (stepTimer.seconds() > AutoConstants.COLLECT_WAIT_SECONDS) {
                     robot.intake.setState(Intake.State.OFF);
-                    robot.flywheel.setTarget(shotTps(shoot2, AutoConstants.SHOOT_2_TPS));   // spin up WHILE driving
-                    driveTo(toShoot2, Step.DRIVE_TO_SHOOT_2);    // 5.
+                    robot.flywheel.setTarget(shotTps(route.shoot2, AutoConstants.SHOOT_2_TPS));   // spin up WHILE driving
+                    driveTo(route.underHivesToShoot2, Step.DRIVE_UNDER_HIVES);   // 5.
                 }
                 break;
 
-            // ---------- 5-6. shoot from spot #2 ----------
-            case DRIVE_TO_SHOOT_2:
+            // ---------- 5-6. under the hives, then shoot from spot #2 ----------
+            case DRIVE_UNDER_HIVES:
                 if (pathDone()) {
                     goTo(Step.SHOOT_2_SPIN_UP);
                 }
@@ -178,53 +156,11 @@ public abstract class MainAuto extends OpMode {
             case SHOOT_2_FEED:
                 if (feedDone()) {
                     stopShooting();
-                    if (parkAfterSecondShot()) {
-                        driveTo(toPark, Step.DRIVE_TO_PARK);         // short auto: 11. park now
-                    } else {
-                        robot.intake.setState(Intake.State.IN);      // 7. intake WHILE driving
-                        driveTo(toCollect2, Step.DRIVE_TO_COLLECT_2);
-                    }
+                    driveTo(route.toPark, Step.DRIVE_TO_PARK);   // 7.
                 }
                 break;
 
-            // ---------- 7-8. collect #2 (curve) ----------
-            case DRIVE_TO_COLLECT_2:
-                if (pathDone()) {
-                    goTo(Step.COLLECT_2_WAIT);
-                }
-                break;
-
-            case COLLECT_2_WAIT:
-                if (stepTimer.seconds() > AutoConstants.COLLECT_WAIT_SECONDS) {
-                    robot.intake.setState(Intake.State.OFF);
-                    robot.flywheel.setTarget(shotTps(shoot2, AutoConstants.SHOOT_2_TPS));   // spin up WHILE driving
-                    driveTo(backToShoot2, Step.DRIVE_TO_SHOOT_3); // 9.
-                }
-                break;
-
-            // ---------- 9-10. shoot from spot #2 again ----------
-            case DRIVE_TO_SHOOT_3:
-                if (pathDone()) {
-                    goTo(Step.SHOOT_3_SPIN_UP);
-                }
-                break;
-
-            case SHOOT_3_SPIN_UP:
-                updateShotSpeed(AutoConstants.SHOOT_2_TPS);
-                if (readyToShoot()) {
-                    startFeeding();
-                    goTo(Step.SHOOT_3_FEED);
-                }
-                break;
-
-            case SHOOT_3_FEED:
-                if (feedDone()) {
-                    stopShooting();
-                    driveTo(toPark, Step.DRIVE_TO_PARK);         // 11.
-                }
-                break;
-
-            // ---------- 11. park ----------
+            // ---------- 7. park ----------
             case DRIVE_TO_PARK:
                 if (pathDone()) {
                     goTo(Step.DONE);
@@ -236,7 +172,6 @@ public abstract class MainAuto extends OpMode {
                 break;   // Pedro holds the robot at the park spot
         }
 
-        // The turret aims the whole time, so it's already on target when the robot arrives.
         aimTurret();
 
         // One call: bulk read -> Pedro + every subsystem -> hardware writes.
@@ -244,7 +179,7 @@ public abstract class MainAuto extends OpMode {
 
         telemetry.addData("Step", "%s  (%.1f s)", step, stepTimer.seconds());
         Pose pose = robot.driveTrain.getPose();
-        Pose hive = hiveFor(pose);
+        Pose hive = hiveFor(nextShot);
         telemetry.addData("Shot", "%s hive, %.0f in, %.0f deg off straight-on, flywheel %.0f tps%s",
                 hive == FieldConstants.RED_NEAR || hive == FieldConstants.BLUE_NEAR ? "NEAR" : "FAR",
                 AutoAim.distanceToGoal(pose, hive), AutoAim.angleOffOpeningDeg(pose, hive),
@@ -273,11 +208,6 @@ public abstract class MainAuto extends OpMode {
     }
 
     // ------------------------------ Helpers ------------------------------
-
-    /** A position from the paper plan, converted to this alliance's side. */
-    private Pose plan(double x, double y, double headingDeg) {
-        return alliance().fromPlan(AutoConstants.PLAN_ALLIANCE, new Pose(x, y, Math.toRadians(headingDeg)));
-    }
 
     private void goTo(Step next) {
         step = next;
@@ -314,19 +244,26 @@ public abstract class MainAuto extends OpMode {
         return AutoConstants.AIM_TURRET && robot.turret.hasEncoder() && robot.driveTrain.isConnected();
     }
 
-    /** Point the turret at the hive, every loop. Headings don't change in this auto, so turn rate = 0. */
+    /**
+     * Every loop. At a shooting spot: aim at the hive from where the robot really is.
+     * Driving: hold the angle planned for the next shot (from its spot), so the turret doesn't
+     * whip around while the robot passes under the hives. Headings don't change, so turn rate = 0.
+     */
     private void aimTurret() {
         if (!aiming()) {
             robot.turret.setState(Turret.State.OFF);
             return;
         }
-        Pose pose = robot.driveTrain.getPose();
-        robot.turret.setAimTarget(AutoAim.turretTarget(pose, hiveFor(pose)), 0);
+        Pose hive = hiveFor(nextShot);
+        boolean atShootingSpot = step == Step.SHOOT_1_SPIN_UP || step == Step.SHOOT_1_FEED
+                || step == Step.SHOOT_2_SPIN_UP || step == Step.SHOOT_2_FEED;
+        Pose from = atShootingSpot ? robot.driveTrain.getPose() : nextShot;
+        robot.turret.setAimTarget(AutoAim.turretTarget(from, hive), 0);
         robot.turret.setState(Turret.State.AIM);
     }
 
     /**
-     * The hive to shoot at from here: the one on the robot's half of the field. At the shooting
+     * The hive to shoot at from this spot: the one on its half of the field. At the shooting
      * spots this is the same hive TeleOp picks from its NEAR / FAR zones.
      */
     private Pose hiveFor(Pose robotPose) {
@@ -344,7 +281,7 @@ public abstract class MainAuto extends OpMode {
     private double shotTps(Pose from, double fixedTps) {
         if (!ShooterConstants.USE_SHOT_TABLE || shotTableBroken) return fixedTps;
         try {
-            return ShotTable.flywheelTps(from, hiveFor(from));
+            return ShotTable.flywheelTps(from, hiveFor(nextShot));
         } catch (RuntimeException e) {
             shotTableBroken = true;
             return fixedTps;

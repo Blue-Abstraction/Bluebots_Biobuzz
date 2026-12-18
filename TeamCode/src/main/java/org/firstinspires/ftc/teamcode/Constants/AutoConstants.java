@@ -29,34 +29,56 @@ public class AutoConstants {
     // so every heading is 90. The robot's front is a FLAT side (the way it drives with the stick
     // pushed forward), so at 90 a flat side touches each wall and "L / 2 from the wall" is right.
     // The turret, not the robot, points the shooter at the hive.
+    //
+    // THE ROUTE (Dec 18 plan; red, seen from the audience):
+    //   1-2  START: in front of the near hive, back against the audience wall. Shoot the preload.
+    //   3-4  Along the audience wall to the corner, intaking. Collect the pollen there.
+    //   5    UNDER THE HIVES: a curve back into line with the hives, then straight up under them.
+    //   6    SHOOT_2: front against the far wall, behind the far hive. Shoot with the turret backwards.
+    //   7    Curve into the park box: straight down first, away from the flower next to SHOOT_2.
+    // (Pollen can't be picked up from the flowers, so there's no second collect.)
 
-    /** Steps 1-2: start here, and shoot from here. */
-    public static double START_X = 60;
+    /** The start and shooting spot #2 are lined up with the red hives. */
+    private static final double HIVE_X = FieldConstants.RED_NEAR.x();   // 58.75
+
+    /** Steps 1-2: start here, in front of the near hive with its back on the audience wall; shoot the preload. */
+    public static double START_X = HIVE_X;
     public static double START_Y = L / 2;
     public static double START_HEADING_DEG = 90;
 
-    /** Step 3: first collect spot (corner). */
+    /** Steps 3-4: collect the pollen in the corner. */
     public static double COLLECT_1_X = W / 2;
     public static double COLLECT_1_Y = L / 2;
     public static double COLLECT_1_HEADING_DEG = 90;
 
-    /** Steps 5, 9: shooting spot #2 (used twice). */
-    public static double SHOOT_2_X = 24 + W / 2;
+    /**
+     * Step 5, under the hives. A curve from the corner into line with the hives, then straight up.
+     * The control point pulls the curve along the audience wall first (the robot doesn't pass
+     * through it). UNDER_HIVE_START_Y is where the curve ends and the straight part starts: the
+     * robot is lined up there, with its front (UNDER_HIVE_START_Y + L/2 = 45) still short of the
+     * hive frame (about 51), so it goes in straight.
+     */
+    public static double UNDER_HIVE_CONTROL_X = HIVE_X;
+    public static double UNDER_HIVE_CONTROL_Y = L / 2;
+    public static double UNDER_HIVE_START_Y = 36;
+
+    /** Step 6: shooting spot #2, front against the far wall behind the far hive (turret about 180 deg). */
+    public static double SHOOT_2_X = HIVE_X;
     public static double SHOOT_2_Y = FIELD - L / 2;
     public static double SHOOT_2_HEADING_DEG = 90;
 
-    /** Step 7: second collect spot, reached along a curve. */
-    public static double COLLECT_2_X = 48;
-    public static double COLLECT_2_Y = FIELD - L / 2;
-    public static double COLLECT_2_HEADING_DEG = 90;
-    /** The curve's reference (control) point: it pulls the curve toward it, but the robot doesn't pass through it. */
-    public static double COLLECT_2_CONTROL_X = 36;
-    public static double COLLECT_2_CONTROL_Y = FIELD - 24;   // 117.5
-
-    /** Step 11: park. */
+    /**
+     * Step 7: park. The robot sits about 0.05 in from the flower at SHOOT_2, so it first goes
+     * straight DOWN to PARK_DROP_Y (top edge 9 in below the flower, bottom edge 13 in above the
+     * hive frame), then follows a curve into the park box. The control point, by the red wall at
+     * that height, makes it travel left ABOVE the hive and then come down along the wall.
+     */
     public static double PARK_X = W / 2;
     public static double PARK_Y = FIELD - 48 + L / 2;        // 93.5 + L/2
     public static double PARK_HEADING_DEG = 90;
+    public static double PARK_DROP_Y = 118;
+    public static double PARK_CONTROL_X = W / 2;
+    public static double PARK_CONTROL_Y = PARK_DROP_Y;
 
     // ------------------------------------------------------------------ timings
 
@@ -70,8 +92,9 @@ public class AutoConstants {
     public static double SHOOT_2_TPS = 1450;   // from shooting spot #2
 
     /**
-     * Aim the turret at the hive for the whole auto, like TeleOp's auto-aim: the hive on the
-     * robot's half of the field (start spot -> near hive, shooting spot #2 -> far hive, for red).
+     * Aim the turret at the hive, like TeleOp's auto-aim (start spot -> near hive, shooting spot #2
+     * -> far hive, for red). While driving, the turret holds the angle for the NEXT shot instead,
+     * so it doesn't whip around under the hives and is already about right on arrival.
      * Needs the turret encoder and the OTOS; without either, the turret stays off.
      */
     public static boolean AIM_TURRET = true;
@@ -82,7 +105,7 @@ public class AutoConstants {
     /** How long to keep feeding once firing starts (long enough to empty the robot). */
     public static double FEED_SECONDS = 1.5;
 
-    /** Steps 4 and 8: wait at each collect spot with the intake running. */
+    /** Step 4: wait at the corner with the intake running. */
     public static double COLLECT_WAIT_SECONDS = 2.0;
 
     /**

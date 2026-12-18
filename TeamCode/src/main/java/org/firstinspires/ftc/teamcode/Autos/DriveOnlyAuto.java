@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.Constants.AutoConstants;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
+import org.firstinspires.ftc.teamcode.Util.FieldText;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 
 /**
@@ -53,8 +54,8 @@ public abstract class DriveOnlyAuto extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Alliance", "%s, DRIVE ONLY (mechanisms stay off)", alliance());
-        telemetry.addData("Place robot at", "(%.1f, %.1f) facing %.0f deg",
-                start.x(), start.y(), Math.toDegrees(start.heading()));
+        telemetry.addData("Place robot at", "(%.1f, %.1f), front facing the %s",
+                start.x(), start.y(), FieldText.toward(start.heading()));
         telemetry.addLine("Keep the robot still during INIT.");
         robot.addTelemetry(telemetry);
         telemetry.update();

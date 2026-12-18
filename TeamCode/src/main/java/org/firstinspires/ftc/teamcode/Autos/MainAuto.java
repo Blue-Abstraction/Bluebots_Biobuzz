@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Util.Alliance;
 import org.firstinspires.ftc.teamcode.Util.AutoAim;
+import org.firstinspires.ftc.teamcode.Util.FieldText;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
 import org.firstinspires.ftc.teamcode.Util.ShotTable;
 
@@ -22,12 +23,12 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
  * Autonomous, written once. BlueAuto / RedAuto only choose the alliance.
  *
  * THE PLAN (Dec 18; numbers match AutoConstants):
- *   1. start in front of the near hive, back on the audience wall
- *   2. shoot the preload
- *   3. drive along the wall to the corner, intaking
+ *   1. start in front of the near hive against the audience wall, front toward the red wall
+ *   2. shoot the preload (turret about -90 deg: the hive is to the robot's right)
+ *   3. drive forward along the wall into the corner, intaking (front intake first)
  *   4. wait there to collect the pollen
  *   5. drive under the hives to shooting spot #2 (against the far wall)
- *   6. shoot, turret backwards (about 180 deg)
+ *   6. shoot (turret about +90 deg: the hive is to the robot's left)
  *   7. curve into the park box
  * The route itself (spots and paths) is in AutoRoute, shared with DriveOnlyAuto.
  *
@@ -81,8 +82,8 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Alliance", "%s (plan drawn for %s)", alliance(), AutoConstants.PLAN_ALLIANCE);
-        telemetry.addData("Place robot at", "(%.1f, %.1f) facing %.0f deg",
-                route.start.x(), route.start.y(), Math.toDegrees(route.start.heading()));
+        telemetry.addData("Place robot at", "(%.1f, %.1f), front facing the %s",
+                route.start.x(), route.start.y(), FieldText.toward(route.start.heading()));
         telemetry.addLine("Turret pointing forward. Keep the robot still during INIT.");
         robot.addTelemetry(telemetry);
         telemetry.update();

@@ -25,29 +25,30 @@ public class AutoConstants {
     private static final double FIELD = RobotConstants.FIELD_WIDTH_IN;
 
     // ---------------------------------------------------------------- positions
-    // Heading: 180 = the robot's FRONT faces the RED drivers' wall (-x; left, seen from the
-    // audience). The robot never turns in this plan, so every heading is 180. Only the front and
-    // back intakes are on the robot, so it faces the way it drives into the corner and picks up
-    // front-first. The robot is square (L = W), so "L / 2 from the wall" is right on every side.
+    // Heading: 90 = the robot's FRONT faces the FAR wall (+y; up, seen from the audience). The
+    // robot never turns in this plan, so every heading is 90. All four intakes are on the robot, so
+    // it picks up whichever side leads (into the corner: its left side). The robot is square
+    // (L = W), so "L / 2 from the wall" is right on every side.
     // The turret, not the robot, points the shooter at the hive (the hood is fixed).
+    // (Dec 18: was 180 for a while, when only the front and back intakes were on.)
     //
     // THE ROUTE (Dec 18 plan; red, seen from the audience):
-    //   1-2  START: in front of the near hive, against the audience wall. Shoot the preload
-    //        (the hive is to the robot's right: turret about -90 deg).
-    //   3-4  Forward along the audience wall into the corner, intaking. Collect the pollen there.
+    //   1-2  START: in front of the near hive, back against the audience wall. Shoot the preload
+    //        (the hive is straight ahead: turret about 0 deg).
+    //   3-4  Sideways along the audience wall into the corner, intaking. Collect the pollen there.
     //   5    UNDER THE HIVES: a curve back into line with the hives, then straight up under them.
-    //   6    SHOOT_2: against the far wall, behind the far hive. Shoot (the hive is to the robot's
-    //        left: turret about +90 deg).
+    //   6    SHOOT_2: front against the far wall, behind the far hive. Shoot with the turret
+    //        backwards (about 180 deg).
     //   7    Curve into the park box: straight down first, away from the flower next to SHOOT_2.
     // (Pollen can't be picked up from the flowers, so there's no second collect.)
 
     /** The start and shooting spot #2 are lined up with the red hives. */
     private static final double HIVE_X = FieldConstants.RED_NEAR.x();   // 58.75
 
-    /** The robot's heading for the whole auto: front toward the red wall (see above). */
-    private static final double HEADING = 180;
+    /** The robot's heading for the whole auto: front toward the far wall (see above). */
+    private static final double HEADING = 90;
 
-    /** Steps 1-2: start here, in front of the near hive against the audience wall; shoot the preload. */
+    /** Steps 1-2: start here, in front of the near hive with its back on the audience wall; shoot the preload. */
     public static double START_X = HIVE_X;
     public static double START_Y = L / 2;
     public static double START_HEADING_DEG = HEADING;
@@ -68,7 +69,7 @@ public class AutoConstants {
     public static double UNDER_HIVE_CONTROL_Y = L / 2;
     public static double UNDER_HIVE_START_Y = 36;
 
-    /** Step 6: shooting spot #2, against the far wall behind the far hive (turret about +90 deg). */
+    /** Step 6: shooting spot #2, front against the far wall behind the far hive (turret about 180 deg). */
     public static double SHOOT_2_X = HIVE_X;
     public static double SHOOT_2_Y = FIELD - L / 2;
     public static double SHOOT_2_HEADING_DEG = HEADING;
@@ -86,16 +87,36 @@ public class AutoConstants {
     public static double PARK_CONTROL_X = W / 2;
     public static double PARK_CONTROL_Y = PARK_DROP_Y;
 
+    /**
+     * AUDIENCE-SIDE PARK auto (Red / Blue Park From Audience Side): same START, shoot the preload,
+     * then ONE curve (two control points) straight into the park box, NOT under the hives:
+     * left along the audience wall, up through the gap between the red-wall flower and the near
+     * hive's frame, then into the box along the red wall. The first control point (the corner)
+     * pulls it along the audience wall before it turns up; the second keeps it right of the
+     * flower and left of the hive's frame corner. Simulator: about 10 in of room from each.
+     */
+    public static double AUDIENCE_PARK_CONTROL_1_X = W / 2;
+    public static double AUDIENCE_PARK_CONTROL_1_Y = L / 2;
+    public static double AUDIENCE_PARK_CONTROL_2_X = 36;
+    public static double AUDIENCE_PARK_CONTROL_2_Y = 90;
+
+    // FAR-SIDE PARK auto (Red / Blue Park From Far Side), the short one: starts at shooting spot
+    // #2 (SHOOT_2_X / Y, front against the far wall behind the far hive), shoots the preload at
+    // the far hive (turret about 180 deg, speed SHOOT_2_TPS), then the same park path as the
+    // main auto. No new numbers.
+
     // ------------------------------------------------------------------ timings
 
     /**
-     * Flywheel speeds, in ticks per second. Normally the auto takes the speed from the shot table
-     * (ShooterConstants.SHOTS_..._DEG_IN / _TPS), like TeleOp. These fixed speeds are used only
-     * when USE_SHOT_TABLE is false, or if the table is broken (a row's distance and speed lists
-     * differ in length, or nothing is recorded).
+     * Flywheel speeds for the two auto shots, in ticks per second (used while
+     * ShooterConstants.USE_SHOT_TABLE is false, or if the table is broken).
+     * Both shots are straight on from 45 in (the start spot and shooting spot #2 are the same
+     * distance from their hives), so they should be the same number: put the robot on the start
+     * spot in TeleOp, find the speed that scores with gamepad1 dpad up/down, and use it for both.
+     * 1450 scored straight on from 42 in.
      */
-    public static double SHOOT_1_TPS = 1400;   // from the start spot
-    public static double SHOOT_2_TPS = 1400;   // from shooting spot #2
+    public static double SHOOT_1_TPS = 1450;   // from the start spot
+    public static double SHOOT_2_TPS = 1450;   // from shooting spot #2
 
     /**
      * Aim the turret at the hive, like TeleOp's auto-aim (start spot -> near hive, shooting spot #2
@@ -108,8 +129,70 @@ public class AutoConstants {
     /** Fire only when the turret is within this many degrees of the hive (and the flywheel is at speed). */
     public static double AIM_READY_DEG = 2.0;
 
-    /** How long to keep feeding once firing starts (long enough to empty the robot). */
-    public static double FEED_SECONDS = 1.5;
+    // ------------------------------------------------------------------ feeding, with pauses
+    // "At speed" = within ShooterConstants.AT_SPEED_TOLERANCE_TPS of the target (the same READY
+    // as TeleOp's telemetry).
+    //
+    // 1. Before the first ball, the flywheel must stay at speed for SPIN_UP_SETTLE_SECONDS in a
+    //    row (not just pass through the target once while still speeding up), and the turret
+    //    must be on the hive.
+    // 2. Then the dye rotor turns forward until a ball hits the flywheel (the flywheel slows).
+    //    It stops right away, PAUSES for at least FEED_PAUSE_SECONDS and until the flywheel is
+    //    back at speed, then turns again for the next ball. So there's a pause before every ball,
+    //    and no ball is pushed in while the flywheel is slow.
+    // 3. The shot is done after BALLS_PER_SHOT balls, or when the dye rotor has turned
+    //    FEED_EMPTY_SECONDS without a ball coming out (the robot is empty).
+    //
+    // Still not at speed when a ball goes in? Longer FEED_PAUSE_SECONDS, or lower
+    // AT_SPEED_TOLERANCE_TPS for a stricter READY. The "Feeding" telemetry line counts the balls.
+    // (Dec 19: replaced the short fixed pulses, which mostly went into getting the rotor moving
+    // and turned it too little.)
+
+    /** The flywheel must stay at speed this long, in a row, before the first ball goes in. */
+    public static double SPIN_UP_SETTLE_SECONDS = 0.5;
+
+    /** Dye rotor OFF time after each ball (at least; it also waits for the flywheel to be at speed). */
+    public static double FEED_PAUSE_SECONDS = 0.5;
+
+    /** Balls the robot holds: the shot is done after this many. */
+    public static int BALLS_PER_SHOT = 3;
+
+    /**
+     * Turning forward this long with no ball coming out = empty, the shot is done (for when the
+     * robot has fewer balls, or a ball didn't slow the flywheel enough to be counted).
+     */
+    public static double FEED_EMPTY_SECONDS = 1.5;
+
+    // ------------------------------------------------------------------ dye rotor stuck on a ball (auto only)
+    // Needs the encoder plugged into the dye rotor motor's encoder port. While turning forward,
+    // the auto checks every DYE_STUCK_WINDOW_SECONDS how far the dye rotor actually turned. Less
+    // than DYE_STUCK_TICKS = stuck: it turns BACKWARD for DYE_UNSTICK_SECONDS, then forward again.
+    // DYE_STUCK_TICKS is small on purpose: it means "it barely moved at all", so a slow dye rotor
+    // still counts as turning. If the encoder never counts (unplugged), the check stays off.
+    //
+    // Check it: run the auto and read "turned N ticks in the last check" on the Feeding line.
+    // Normal turning should be well above DYE_STUCK_TICKS.
+
+    /** true = check for a stuck dye rotor. */
+    public static boolean DYE_STUCK_CHECK = true;
+
+    /** How much forward turning (seconds) each check looks at. */
+    public static double DYE_STUCK_WINDOW_SECONDS = 0.5;
+
+    /** Turned fewer ticks than this in one check = stuck. */
+    public static double DYE_STUCK_TICKS = 10;
+
+    /** How long to turn backward to free the ball. */
+    public static double DYE_UNSTICK_SECONDS = 0.2;
+
+    /** Most tries per shot; after that it stops checking for that shot and just feeds. */
+    public static int DYE_MAX_UNSTICKS_PER_SHOT = 4;
+
+    /**
+     * true = the intake runs (all of its motors) for the WHOLE auto, from START to the end, so it
+     * picks up anything it passes. false = only on the way into the corner and during the wait there.
+     */
+    public static boolean INTAKE_WHOLE_AUTO = true;
 
     /** Step 4: wait at the corner with the intake running. */
     public static double COLLECT_WAIT_SECONDS = 2.0;
@@ -119,6 +202,8 @@ public class AutoConstants {
      * Without these, a flywheel that never reaches speed, a turret that never settles on the
      * hive, or a path that never finishes would freeze the whole auto in one step.
      */
-    public static double SPIN_UP_TIMEOUT_SECONDS = 2.0;
+    public static double SPIN_UP_TIMEOUT_SECONDS = 4.0;      // start feeding even if not at speed
+    public static double FEED_RECOVER_TIMEOUT_SECONDS = 2.0; // next pulse even if not back at speed
+    public static double FEED_TIMEOUT_SECONDS = 7.0;         // most one shot's feeding may take
     public static double PATH_TIMEOUT_SECONDS = 5.0;
 }

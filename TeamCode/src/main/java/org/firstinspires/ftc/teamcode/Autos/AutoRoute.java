@@ -37,6 +37,12 @@ public final class AutoRoute {
      */
     public final Path toPark;
 
+    /**
+     * Start -> park, for the audience-side park auto: one curve with two control points, along the
+     * audience wall and up between the red-wall flower and the near hive (not under the hives).
+     */
+    public final Path audienceToPark;
+
     public AutoRoute(Alliance alliance) {
         start = plan(alliance, AutoConstants.START_X, AutoConstants.START_Y, AutoConstants.START_HEADING_DEG);
         collect1 = plan(alliance, AutoConstants.COLLECT_1_X, AutoConstants.COLLECT_1_Y, AutoConstants.COLLECT_1_HEADING_DEG);
@@ -56,6 +62,9 @@ public final class AutoRoute {
         underHivesToShoot2 = path(
                 curve(collect1, underHiveControl, underHiveStart).linear(collect1, underHiveStart),
                 line(underHiveStart, shoot2).linear(underHiveStart, shoot2));
+        Pose audienceControl1 = plan(alliance, AutoConstants.AUDIENCE_PARK_CONTROL_1_X, AutoConstants.AUDIENCE_PARK_CONTROL_1_Y, heading);
+        Pose audienceControl2 = plan(alliance, AutoConstants.AUDIENCE_PARK_CONTROL_2_X, AutoConstants.AUDIENCE_PARK_CONTROL_2_Y, heading);
+        audienceToPark = curve(start, audienceControl1, audienceControl2, park).linear(start, park);
         toPark = path(
                 line(shoot2, parkDrop).linear(shoot2, parkDrop),
                 curve(parkDrop, parkControl, park).linear(parkDrop, park));

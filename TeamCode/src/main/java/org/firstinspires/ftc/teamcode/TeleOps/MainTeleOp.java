@@ -24,7 +24,8 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
  * The full button layout is on the "Bluebots Driver Controls" page.
  *
  * gamepad1: sticks drive (field-centric), RB intake on/off, LB (hold) intake reverse,
- *   A flywheel on/off, RT (hold) fire, LT (hold) unjam, B stop shooting,
+ *   A flywheel on/off, dpad up/down flywheel speed (+/- MANUAL_TPS_STEP), RT (hold) fire,
+ *   LT (hold) unjam, B stop shooting,
  *   X turret auto-aim on/off, dpad left/right turret by hand, Y odometry backup,
  *   Options reset heading (robot facing AWAY from the drivers), Share (hold) relocalize in a corner.
  * gamepad2: B intake off, A intake reverse.
@@ -71,6 +72,7 @@ public abstract class MainTeleOp extends OpMode {
     private double flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
     private double tuningTps = ShooterConstants.DEFAULT_TARGET_TPS;
     private boolean shotTableBroken = false;   // a row with the wrong number of speeds; shown on telemetry
+    private double speedAdjustTps = 0;         // gamepad1 dpad up/down: added to the flywheel speed
 
     private boolean odometryBackup = false;
     private String lastRelocalize = "";
@@ -159,14 +161,19 @@ public abstract class MainTeleOp extends OpMode {
         boolean stop = gamepad1.bWasPressed();
         if (stop) flywheelOn = false;
 
+        // gamepad1 dpad up/down: drivers adjust the flywheel speed (or trim the shot table's).
+        if (gamepad1.dpadUpWasPressed())   speedAdjustTps += ShooterConstants.MANUAL_TPS_STEP;
+        if (gamepad1.dpadDownWasPressed()) speedAdjustTps -= ShooterConstants.MANUAL_TPS_STEP;
+
         if (ShooterConstants.TUNING_MODE) {
             if (gamepad2.dpadUpWasPressed())   tuningTps += ShooterConstants.TUNING_STEP_TPS;
             if (gamepad2.dpadDownWasPressed()) tuningTps -= ShooterConstants.TUNING_STEP_TPS;
             flywheelTargetTps = tuningTps;
-        } else if (ShooterConstants.USE_SHOT_TABLE && !odometryBackup) {
-            flywheelTargetTps = shotTableTps(pose);
         } else {
-            flywheelTargetTps = ShooterConstants.DEFAULT_TARGET_TPS;
+            double base = ShooterConstants.USE_SHOT_TABLE && !odometryBackup
+                    ? shotTableTps(pose)
+                    : ShooterConstants.DEFAULT_TARGET_TPS;
+            flywheelTargetTps = Math.max(0, base + speedAdjustTps);
         }
 
         robot.flywheel.setTarget(flywheelOn ? flywheelTargetTps : 0);
@@ -362,9 +369,9 @@ public abstract class MainTeleOp extends OpMode {
                 hive,
                 AutoAim.distanceToGoal(pose, hivePose()),
                 zone == Zone.MIDDLE ? "-- no shot --" : "IN ZONE");
-        telemetry.addData("Flywheel", flywheelOn
-                ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...") + String.format(" (%.0f tps)", flywheelTargetTps)
-                : "off");
+        telemetry.addData("Flywheel", (flywheelOn
+                ? (robot.flywheel.atSpeed() ? "READY" : "spinning up...")
+                : "off") + String.format(" (%.0f tps, dpad %+.0f)", flywheelTargetTps, speedAdjustTps));
         if (ShooterConstants.TUNING_MODE) {
             telemetry.addData("TUNING", "dist %.1f in, angle %.0f deg  ->  %.0f tps   (gp2 dpad up/down)",
                     AutoAim.distanceToGoal(pose, hivePose()),

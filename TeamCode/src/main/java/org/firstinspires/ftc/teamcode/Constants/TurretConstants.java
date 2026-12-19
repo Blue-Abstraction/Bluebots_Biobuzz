@@ -12,7 +12,7 @@ public class TurretConstants {
     // Encoder (fill in once the hardware is decided)
     public static double ENCODER_TICKS_PER_REV = 8192;        // REV Through Bore
     public static double ENCODER_REVS_PER_TURRET_REV = .5;   // gear ratio
-    public static boolean ENCODER_REVERSED = false;
+    public static boolean ENCODER_REVERSED = true;
 
     // Auto-aim
     public static double AIM_KP = .6;
@@ -20,6 +20,6 @@ public class TurretConstants {
     public static double AIM_MIN_POWER = 0.05;
     public static double AIM_MAX_POWER = 0.8;
     public static double AIM_TOLERANCE_RAD = Math.toRadians(1.0);
-    public static double AIM_POWER_SIGN = -1;
+    public static double AIM_POWER_SIGN = 1;
 
 }

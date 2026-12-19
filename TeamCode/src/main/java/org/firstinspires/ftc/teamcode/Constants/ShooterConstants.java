@@ -18,13 +18,17 @@ public class ShooterConstants {
     public static double kV = 0.000368;
     /** Extra power per tick/s of error. */
     public static double kP = 0.0005;
-    public static boolean REVERSED = false;
+    public static boolean REVERSED = true;
 
     /** "Close enough" window, in ticks per second, before we allow a shot. */
     public static double AT_SPEED_TOLERANCE_TPS = 40;
 
-    /** Preset speeds in ticks per second. Later: replace with a distance -> speed lookup table. */
-    public static double DEFAULT_TARGET_TPS = 1400;
+    /**
+     * Flywheel speed in TeleOp, in ticks per second, before any dpad adjustment. 1450 scored
+     * straight on from 42 in. Drivers change it with gamepad1 dpad up/down (MANUAL_TPS_STEP a press).
+     */
+    public static double DEFAULT_TARGET_TPS = 1450;
+    public static double MANUAL_TPS_STEP = 25;
     public static double TPS_STEP = 50;
 
     // ---------- Shot table: the shots that scored, one row per angle off straight-on ----------
@@ -37,14 +41,17 @@ public class ShooterConstants {
     // A curve is fitted through each row (quadratic with 3+ distances), and the rows are blended
     // by angle. Leave a row EMPTY { } until it's measured: the nearest recorded row is used instead.
     // Closest working shot: 34 in (24 in doesn't go in).
-    public static double[] SHOTS_0_DEG_IN   = { 34, 38, 42 };
-    public static double[] SHOTS_0_DEG_TPS  = { 1525, 1430, 1450 };
+    public static double[] SHOTS_0_DEG_IN   = { 34,   42 };
+    public static double[] SHOTS_0_DEG_TPS  = { 1525, 1450 };
     public static double[] SHOTS_30_DEG_IN  = { };
     public static double[] SHOTS_30_DEG_TPS = { };
     public static double[] SHOTS_60_DEG_IN  = { };
     public static double[] SHOTS_60_DEG_TPS = { };
 
-    public static boolean USE_SHOT_TABLE = true;   // false = always use DEFAULT_TARGET_TPS
+    // false = no shot table: TeleOp starts at DEFAULT_TARGET_TPS and the drivers adjust it with
+    //   gamepad1 dpad up/down; the autos use AutoConstants.SHOOT_1_TPS / SHOOT_2_TPS.
+    // true = the table sets the speed from the robot's position; dpad up/down trims it.
+    public static boolean USE_SHOT_TABLE = false;
     public static boolean TUNING_MODE = false;     // true = gamepad2 dpad sets speed by hand (for measuring)
     public static double TUNING_STEP_TPS = 25;
 }

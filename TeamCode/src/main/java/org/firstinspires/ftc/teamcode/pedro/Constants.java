@@ -109,7 +109,7 @@ public class Constants {
     // Change one at a time, redeploy, and re-run the Line and Hold tests.
 
     /** Heading correction strength. The tuner said 2.92, but the robot twisted back and forth on Line. */
-    public static double HEADING_P = 0.925;
+    public static double HEADING_P = .5;
 
     /** Holding (Hold test, and TeleOp with the sticks released): how hard it corrects. 1.0 = full strength, which shook. */
     public static double HOLD_HEADING_SCALING = 0.5;

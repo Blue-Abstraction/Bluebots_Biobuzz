@@ -19,6 +19,7 @@ public class DyeRotor implements Subsystem {
     private final CachedMotor motor;
     private final DoubleSupplier batteryVoltage;
     private double velocity = 0;
+    private int position = 0;   // encoder ticks (encoder plugged into the dye rotor motor's port)
     private double power = 0;
 
     public DyeRotor(HardwareMap hw, DoubleSupplier batteryVoltage) {
@@ -37,6 +38,11 @@ public class DyeRotor implements Subsystem {
         return state;
     }
 
+    /** Encoder position in ticks. Used by the auto to notice when the dye rotor is stuck on a ball. */
+    public int getPosition() {
+        return position;
+    }
+
     public void setState(State state) {
         this.state = state;
     }
@@ -46,6 +52,7 @@ public class DyeRotor implements Subsystem {
         if (motor == null) return;
 
         velocity = motor.getVelocity();
+        position = motor.raw().getCurrentPosition();
 
         switch (state) {
             case SPIN:

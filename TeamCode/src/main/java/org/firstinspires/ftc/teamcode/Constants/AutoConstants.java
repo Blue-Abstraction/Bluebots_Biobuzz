@@ -25,38 +25,39 @@ public class AutoConstants {
     private static final double FIELD = RobotConstants.FIELD_WIDTH_IN;
 
     // ---------------------------------------------------------------- positions
-    // Heading: 90 = the robot's FRONT faces the FAR wall (+y; up, seen from the audience). The
-    // robot never turns in this plan, so every heading is 90. All four intakes are on the robot, so
-    // it picks up whichever side leads (into the corner: its left side). The robot is square
-    // (L = W), so "L / 2 from the wall" is right on every side.
-    // The turret, not the robot, points the shooter at the hive (the hood is fixed).
-    // (Dec 18: was 180 for a while, when only the front and back intakes were on.)
+    // Heading: the robot never turns in an auto, so one heading per auto (see MAIN_AUTO_HEADING_DEG
+    // and PARK_AUTOS_HEADING_DEG below). The robot is square (L = W), so the spots are the same
+    // whichever way it faces. The turret, not the robot, points the shooter at the hive.
+    //   MAIN (long) auto: 270 = FRONT faces the AUDIENCE wall. Into the corner its RIGHT intake leads.
+    //   Park autos:        90 = front faces the far wall.
+    // (History: 90, then 180 while only the front/back intakes were on, then 270 for the main auto, Dec 19.)
     //
     // THE ROUTE (Dec 18 plan; red, seen from the audience):
-    //   1-2  START: in front of the near hive, back against the audience wall. Shoot the preload
-    //        (the hive is straight ahead: turret about 0 deg).
-    //   3-4  Sideways along the audience wall into the corner, intaking. Collect the pollen there.
+    //   1-2  START: in front of the near hive, front against the audience wall. Shoot the preload
+    //        (the hive is behind the robot: turret about 180 deg).
+    //   3-4  Sideways along the audience wall into the corner, right intake first. Collect there.
     //   5    UNDER THE HIVES: a curve back into line with the hives, then straight up under them.
-    //   6    SHOOT_2: front against the far wall, behind the far hive. Shoot with the turret
-    //        backwards (about 180 deg).
+    //   6    SHOOT_2: back against the far wall, behind the far hive. Shoot with the turret
+    //        forward (about 0 deg).
     //   7    Curve into the park box: straight down first, away from the flower next to SHOOT_2.
     // (Pollen can't be picked up from the flowers, so there's no second collect.)
 
     /** The start and shooting spot #2 are lined up with the red hives. */
     private static final double HIVE_X = FieldConstants.RED_NEAR.x();   // 58.75
 
-    /** The robot's heading for the whole auto: front toward the far wall (see above). */
-    private static final double HEADING = 90;
+    /** Main (long) auto and Drive Only auto: 270 = front faces the audience wall, right intake leads into the corner. */
+    public static double MAIN_AUTO_HEADING_DEG = 270;
 
-    /** Steps 1-2: start here, in front of the near hive with its back on the audience wall; shoot the preload. */
+    /** The two park autos (Park From Audience Side / Far Side): 90 = front faces the far wall. */
+    public static double PARK_AUTOS_HEADING_DEG = 90;
+
+    /** Steps 1-2: start here, in front of the near hive against the audience wall; shoot the preload. */
     public static double START_X = HIVE_X;
     public static double START_Y = L / 2;
-    public static double START_HEADING_DEG = HEADING;
 
     /** Steps 3-4: collect the pollen in the corner. */
     public static double COLLECT_1_X = W / 2;
     public static double COLLECT_1_Y = L / 2;
-    public static double COLLECT_1_HEADING_DEG = HEADING;
 
     /**
      * Step 5, under the hives. A curve from the corner into line with the hives, then straight up.
@@ -69,10 +70,9 @@ public class AutoConstants {
     public static double UNDER_HIVE_CONTROL_Y = L / 2;
     public static double UNDER_HIVE_START_Y = 36;
 
-    /** Step 6: shooting spot #2, front against the far wall behind the far hive (turret about 180 deg). */
+    /** Step 6: shooting spot #2, against the far wall behind the far hive. */
     public static double SHOOT_2_X = HIVE_X;
     public static double SHOOT_2_Y = FIELD - L / 2;
-    public static double SHOOT_2_HEADING_DEG = HEADING;
 
     /**
      * Step 7: park. The robot sits about 0.05 in from the flower at SHOOT_2, so it first goes
@@ -82,14 +82,13 @@ public class AutoConstants {
      */
     public static double PARK_X = W / 2;
     public static double PARK_Y = FIELD - 48 + L / 2;        // 93.5 + L/2
-    public static double PARK_HEADING_DEG = HEADING;
     public static double PARK_DROP_Y = 118;
     public static double PARK_CONTROL_X = W / 2;
     public static double PARK_CONTROL_Y = PARK_DROP_Y;
 
     /**
-     * AUDIENCE-SIDE PARK auto (Red / Blue Park From Audience Side): same START, shoot the preload,
-     * then ONE curve (two control points) straight into the park box, NOT under the hives:
+     * AUDIENCE-SIDE PARK auto (Red / Blue Park From Audience Side): PARKS ONLY, no shooting. Same
+     * START as the main auto, then ONE curve (two control points) into the park box, NOT under the hives:
      * left along the audience wall, up through the gap between the red-wall flower and the near
      * hive's frame, then into the box along the red wall. The first control point (the corner)
      * pulls it along the audience wall before it turns up; the second keeps it right of the
@@ -100,10 +99,14 @@ public class AutoConstants {
     public static double AUDIENCE_PARK_CONTROL_2_X = 36;
     public static double AUDIENCE_PARK_CONTROL_2_Y = 90;
 
-    // FAR-SIDE PARK auto (Red / Blue Park From Far Side), the short one: starts at shooting spot
-    // #2 (SHOOT_2_X / Y, front against the far wall behind the far hive), shoots the preload at
-    // the far hive (turret about 180 deg, speed SHOOT_2_TPS), then the same park path as the
-    // main auto. No new numbers.
+    // FAR-SIDE PARK auto (Red / Blue Park From Far Side), the short one: PARKS ONLY, no shooting.
+    // Starts IN THE CORNER of the far wall and the red wall (blue: the mirrored corner), front
+    // against the far wall, then drives straight down along the red wall into the same park box
+    // as the other autos (PARK_X / PARK_Y).
+
+    /** Far-side park auto: start in the far / red-wall corner. */
+    public static double FAR_PARK_START_X = W / 2;
+    public static double FAR_PARK_START_Y = FIELD - L / 2;
 
     // ------------------------------------------------------------------ timings
 

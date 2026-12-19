@@ -4,6 +4,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.Autos.AutoRoute;
 import org.firstinspires.ftc.teamcode.Constants.DriveConstants;
 import org.firstinspires.ftc.teamcode.Constants.FieldConstants;
 import org.firstinspires.ftc.teamcode.Constants.RobotConstants;
@@ -82,7 +83,8 @@ public abstract class MainTeleOp extends OpMode {
         robot = new Robot(hardwareMap, alliance());
 
         // Tell Pedro where the robot is: the auto's final pose if an auto just ran for this
-        // alliance, otherwise the practice default.
+        // alliance, otherwise the main auto's START spot (where the robot sits at the start of a
+        // match), converted for this alliance.
         if (PoseStorage.valid && PoseStorage.alliance == alliance()) {
             telemetry.addData("Start pose from auto", "(%.1f, %.1f, %.0f°)",
                     PoseStorage.xInches, PoseStorage.yInches, Math.toDegrees(PoseStorage.headingRadians));
@@ -93,13 +95,13 @@ public abstract class MainTeleOp extends OpMode {
             PoseStorage.clear(); // used once; never reuse a stale pose
         } else {
             PoseStorage.clear();
-            // Practice: assume the field center, facing AWAY FROM OUR DRIVERS.
-            robot.driveTrain.setPose(new Pose(
-                    DriveConstants.DEFAULT_START_X,
-                    DriveConstants.DEFAULT_START_Y,
-                    alliance().driverForwardHeading()));
-            telemetry.addLine("No auto ran: the robot must be FACING AWAY FROM YOUR DRIVERS now.");
-            telemetry.addLine("(If not, point it away and press Options. Hold Share in a corner to fix x/y.)");
+            // No auto: assume the robot sits where the main (two-shot) auto starts.
+            Pose start = new AutoRoute(alliance()).start;
+            robot.driveTrain.setPose(start);
+            telemetry.addLine("No auto ran: the robot must be on the MAIN AUTO's start spot now:");
+            telemetry.addData("  At", "(%.1f, %.1f), front facing the %s",
+                    start.x(), start.y(), FieldText.toward(start.heading()));
+            telemetry.addLine("(Elsewhere? Hold Share in a corner to fix x/y; Options resets the heading.)");
         }
 
         if (!robot.turret.hasEncoder()) {

@@ -23,12 +23,12 @@ import org.firstinspires.ftc.teamcode.Util.ShotTable;
  * Autonomous, written once. BlueAuto / RedAuto only choose the alliance.
  *
  * THE PLAN (Dec 18; numbers match AutoConstants):
- *   1. start in front of the near hive, back on the audience wall, front toward the far wall
- *   2. shoot the preload (turret about 0 deg: the hive is straight ahead)
- *   3. drive sideways along the wall into the corner, intaking
+ *   1. start in front of the near hive, FRONT toward the audience wall (MAIN_AUTO_HEADING_DEG)
+ *   2. shoot the preload (turret about 180 deg: the hive is behind the robot)
+ *   3. drive sideways along the wall into the corner, intaking (right intake first)
  *   4. wait there to collect the pollen
  *   5. drive under the hives to shooting spot #2 (against the far wall)
- *   6. shoot, turret backwards (about 180 deg)
+ *   6. shoot (turret about 0 deg: the hive is straight ahead)
  *   7. curve into the park box
  * The route itself (spots and paths) is in AutoRoute, shared with DriveOnlyAuto.
  *
@@ -63,10 +63,11 @@ public abstract class MainAuto extends OpMode {
     protected abstract Alliance alliance();
 
     /**
-     * Which auto this is. Every plan shoots the preload first, then:
-     *   FULL           corner, under the hives, shoot again, park (Red / Blue Auto)
-     *   AUDIENCE_PARK  one curve from the start spot to the park box, not under the hives
-     *   FAR_PARK       starts at shooting spot #2 instead; then the main auto's park path (short)
+     * Which auto this is:
+     *   FULL           shoot the preload, corner, under the hives, shoot again, park (Red / Blue Auto)
+     *   AUDIENCE_PARK  PARK ONLY: one curve from the main start spot into the park box, not under the hives
+     *   FAR_PARK       PARK ONLY: starts in the far / red-wall corner, straight down into the park box
+     * The park autos don't shoot: the flywheel and dye rotor stay off and the turret doesn't move.
      */
     protected enum Plan { FULL, AUDIENCE_PARK, FAR_PARK }
 
@@ -75,15 +76,11 @@ public abstract class MainAuto extends OpMode {
         return Plan.FULL;
     }
 
-    /** Where the robot is placed (and the preload is shot from): shooting spot #2 for FAR_PARK. */
+    /** Where the robot is placed: the far corner for FAR_PARK, otherwise the main start spot. */
     private Pose startPose() {
-        return plan() == Plan.FAR_PARK ? route.shoot2 : route.start;
+        return plan() == Plan.FAR_PARK ? route.farCornerStart : route.start;
     }
 
-    /** Fixed flywheel speed for the preload shot (used while the shot table is off). */
-    private double firstShotTps() {
-        return plan() == Plan.FAR_PARK ? AutoConstants.SHOOT_2_TPS : AutoConstants.SHOOT_1_TPS;
-    }
 
     private Robot robot;
     private AutoRoute route;
@@ -120,7 +117,10 @@ public abstract class MainAuto extends OpMode {
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance());
-        route = new AutoRoute(alliance());   // spots and paths, converted for this alliance
+        // Spots and paths, converted for this alliance. The main auto faces the audience
+        // (MAIN_AUTO_HEADING_DEG); the park autos face the far wall (PARK_AUTOS_HEADING_DEG).
+        route = new AutoRoute(alliance(), plan() == Plan.FULL
+                ? AutoConstants.MAIN_AUTO_HEADING_DEG : AutoConstants.PARK_AUTOS_HEADING_DEG);
         nextShot = startPose();
 
         // 1. Pedro must know where the robot was placed, or every path is off by that much.
@@ -143,8 +143,14 @@ public abstract class MainAuto extends OpMode {
     // ============================================================
     @Override
     public void start() {
+        if (plan() != Plan.FULL) {   // park autos: no shooting, just drive into the park box
+            if (AutoConstants.INTAKE_WHOLE_AUTO) robot.intake.setState(Intake.State.IN);
+            driveTo(plan() == Plan.AUDIENCE_PARK ? route.audienceToPark : route.farCornerToPark,
+                    Step.DRIVE_TO_PARK);
+            return;
+        }
         // 2. We shoot from the start spot, so the first thing is spinning up.
-        robot.flywheel.setTarget(shotTps(startPose(), firstShotTps()));
+        robot.flywheel.setTarget(shotTps(startPose(), AutoConstants.SHOOT_1_TPS));
         if (AutoConstants.INTAKE_WHOLE_AUTO) robot.intake.setState(Intake.State.IN);   // on until the end
         goTo(Step.SHOOT_1_SPIN_UP);
     }
@@ -160,7 +166,7 @@ public abstract class MainAuto extends OpMode {
 
             // ---------- 2. shoot the preload (from the start spot) ----------
             case SHOOT_1_SPIN_UP:
-                updateShotSpeed(firstShotTps());
+                updateShotSpeed(AutoConstants.SHOOT_1_TPS);
                 if (readyToShoot()) {
                     startFeeding();
                     goTo(Step.SHOOT_1_FEED);
@@ -171,14 +177,6 @@ public abstract class MainAuto extends OpMode {
                 updateFeeding();
                 if (feedDone()) {
                     stopShooting();
-                    if (plan() == Plan.AUDIENCE_PARK) {          // straight to the park box
-                        driveTo(route.audienceToPark, Step.DRIVE_TO_PARK);
-                        break;
-                    }
-                    if (plan() == Plan.FAR_PARK) {               // already by the far wall: park
-                        driveTo(route.toPark, Step.DRIVE_TO_PARK);
-                        break;
-                    }
                     nextShot = route.shoot2;                     // turret turns to the next shot's angle
                     robot.intake.setState(Intake.State.IN);      // 3. intake WHILE driving
                     driveTo(route.toCollect1, Step.DRIVE_TO_COLLECT_1);
@@ -333,7 +331,7 @@ public abstract class MainAuto extends OpMode {
      * whip around while the robot passes under the hives. Headings don't change, so turn rate = 0.
      */
     private void aimTurret() {
-        if (!aiming()) {
+        if (!aiming() || plan() != Plan.FULL) {   // park autos don't shoot: turret stays put
             robot.turret.setState(Turret.State.OFF);
             return;
         }

@@ -6,8 +6,8 @@ import com.bylazar.configurables.annotations.Configurable;
 public class TurretConstants {
     private TurretConstants() {}
 
-    public static double SPIN_POWER = .3;
-    public static boolean REVERSED = false;
+    public static double SPIN_POWER = .2;
+    public static boolean REVERSED = true;
 
     // Encoder (fill in once the hardware is decided)
     public static double ENCODER_TICKS_PER_REV = 8192;        // REV Through Bore
@@ -20,6 +20,6 @@ public class TurretConstants {
     public static double AIM_MIN_POWER = 0.05;
     public static double AIM_MAX_POWER = 0.8;
     public static double AIM_TOLERANCE_RAD = Math.toRadians(1.0);
-    public static double AIM_POWER_SIGN = 1;
+    public static double AIM_POWER_SIGN = -1;
 
 }
